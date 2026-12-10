@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Debuff_Slow
   m_EditorClassIdentifier: 
   debuffName: Slow
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 057a415781805554f8dfe8e9a683857e, type: 3}
   description: Reduce tu velocidad de movimiento un 20% por el resto de la partida.
   debuffType: 0
   percentageValue: 20

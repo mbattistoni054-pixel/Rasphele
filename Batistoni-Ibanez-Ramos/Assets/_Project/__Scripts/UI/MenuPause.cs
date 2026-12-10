@@ -15,6 +15,8 @@ public class MenuPause : MonoBehaviour
     [Tooltip("Arrastra aquí el UIScreen del panel 'Controls' (NO el botón).")]
     [SerializeField] private UIScreen controlsScreen;
 
+    public UIScreen PauseScreen => pauseScreen;
+
     private void Awake()
     {
         pauseScreen.Free();

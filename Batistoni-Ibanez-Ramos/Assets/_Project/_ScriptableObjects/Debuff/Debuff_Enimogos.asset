@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Debuff_Enimogos
   m_EditorClassIdentifier: 
   debuffName: Enemigos +
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 86dec9748651f6146a85204149f7236f, type: 3}
   description: 'Fortalece a los enemigos '
   debuffType: 3
   percentageValue: 20

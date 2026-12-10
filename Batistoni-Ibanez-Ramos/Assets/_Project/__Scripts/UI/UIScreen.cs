@@ -11,9 +11,12 @@ namespace PatronesAplicados
         [Tooltip("Paneles extra que deben prenderse y apagarse junto con esta pantalla (ej. el panel de inventario en Pausa).")]
         [SerializeField] private GameObject[] linkedPanels = Array.Empty<GameObject>();
 
+        public event Action OnActivated;
+
         public void Activate()
         {
             SetScreenActive(true);
+            OnActivated?.Invoke();
         }
 
         public void Deactivate()

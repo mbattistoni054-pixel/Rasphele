@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "Debuff_Da\xF1o"
   m_EditorClassIdentifier: 
   debuffName: "Reduccion de da\xF1o"
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 94ec7d5a261977849b60146e0011c64c, type: 3}
   description: "reduce un 20% solo el da\xF1o directo de las armas, sin afectar efecos
     de estado"
   debuffType: 2

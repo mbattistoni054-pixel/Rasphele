@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Debuff_Debilidad
   m_EditorClassIdentifier: 
   debuffName: Debilidad
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7107ae421db405e41a4b0588e85833df, type: 3}
   description: "Recibes un 20% m\xE1s de da\xF1o por el resto de la partida."
   debuffType: 1
   percentageValue: 20

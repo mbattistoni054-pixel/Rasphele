@@ -70,17 +70,12 @@ namespace PatronesAplicados
         private void OpenCursedChest()
         {
             ItemTier rolledTier = RollEnabledTier();
-
             ItemData rewardedItem = ItemManager.Instance.GetRandomItem(rolledTier);
-            if (rewardedItem != null)
-            {
-                NEWItemRewardUI.Instance.ShowReward(rewardedItem);
-            }
-
             DebuffData chosenDebuff = PickDebuffForPlayer();
-            if (chosenDebuff != null && _nearbyPlayerDebuffs != null)
+
+            if (rewardedItem != null || chosenDebuff != null)
             {
-                _nearbyPlayerDebuffs.ApplyDebuff(chosenDebuff);
+                CursedChestRewardUI.Instance.ShowReward(rewardedItem, chosenDebuff);
             }
 
             _isPlayerNear = false;
@@ -114,7 +109,6 @@ namespace PatronesAplicados
 
             return ItemTier.Raro;
         }
-
         private DebuffData PickDebuffForPlayer()
         {
             if (possibleDebuffs == null || possibleDebuffs.Count == 0) return null;
