@@ -27,10 +27,10 @@ namespace PatronesAplicados.RealImplementation
         }
 
         private readonly List<ActiveBeam> _activeBeams = new List<ActiveBeam>(8);
+        private readonly Stack<ActiveBeam> _beamPool = new Stack<ActiveBeam>(8);
         private readonly Queue<LineRenderer> _lineRendererPool = new Queue<LineRenderer>();
 
         private static readonly Collider[] HitBuffer = new Collider[64];
-        private static Material _fallbackBeamMaterial;
 
         protected override void Start()
         {
@@ -38,9 +38,15 @@ namespace PatronesAplicados.RealImplementation
             CurrentDamageType = DamageType.Electrico;
         }
 
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            ClearActiveBeams();
+        }
+
         protected override void Update()
         {
-            if (data == null || isPaused) return;
+            if (isPaused) return;
 
             transform.localPosition = Vector3.up * heightOffset;
 
@@ -61,7 +67,7 @@ namespace PatronesAplicados.RealImplementation
             {
                 ActiveBeam beam = _activeBeams[i];
 
-                if (beam.target == null || beam.damageable == null || !beam.target.gameObject.activeInHierarchy ||
+                if (beam.target == null || !beam.target.gameObject.activeInHierarchy ||
                     (beam.target.position - myPos).sqrMagnitude > rangeSqr)
                 {
                     DestroyBeam(beam);
@@ -69,11 +75,8 @@ namespace PatronesAplicados.RealImplementation
                     continue;
                 }
 
-                if (beam.line != null)
-                {
-                    beam.line.SetPosition(0, myPos);
-                    beam.line.SetPosition(1, beam.target.position + Vector3.up);
-                }
+                beam.line.SetPosition(0, myPos);
+                beam.line.SetPosition(1, beam.target.position + Vector3.up);
 
                 beam.damageTickTimer += dt;
                 if (beam.damageTickTimer >= tickRate)
@@ -105,7 +108,7 @@ namespace PatronesAplicados.RealImplementation
             if (_activeBeams.Count >= CurrentMultipleShots) return;
 
             Vector3 myPos = transform.position;
-            int count = Physics.OverlapSphereNonAlloc(myPos, GetFinalRange(), HitBuffer, enemyLayer);
+            int count = Physics.OverlapSphereNonAlloc(myPos, GetFinalRange(), HitBuffer, enemyLayer, QueryTriggerInteraction.Collide);
 
             float shortestSqrDistance = Mathf.Infinity;
             Transform nearestEnemy = null;
@@ -114,7 +117,7 @@ namespace PatronesAplicados.RealImplementation
             for (int i = 0; i < count; i++)
             {
                 Collider col = HitBuffer[i];
-                if (col == null || !col.gameObject.activeInHierarchy) continue;
+                if (!col.gameObject.activeInHierarchy) continue;
 
                 if (!DamageableRegistry.TryGet(col, out IDamageable dmg, out Transform enemyRoot)) continue;
                 if (enemyRoot == null || !enemyRoot.gameObject.activeInHierarchy) continue;
@@ -130,7 +133,7 @@ namespace PatronesAplicados.RealImplementation
                 }
             }
 
-            if (nearestEnemy != null && nearestDamageable != null)
+            if (nearestEnemy != null)
             {
                 CreateBeam(nearestEnemy, nearestDamageable);
             }
@@ -147,15 +150,13 @@ namespace PatronesAplicados.RealImplementation
 
         private void CreateBeam(Transform target, IDamageable damageable)
         {
-            ActiveBeam newBeam = new ActiveBeam
-            {
-                target = target,
-                damageable = damageable,
-                currentDamage = GetFinalDamage(),
-                rampUpTimer = 0f,
-                damageTickTimer = 0f,
-                line = GetLineRendererFromPool()
-            };
+            ActiveBeam newBeam = _beamPool.Count > 0 ? _beamPool.Pop() : new ActiveBeam();
+            newBeam.target = target;
+            newBeam.damageable = damageable;
+            newBeam.currentDamage = GetFinalDamage();
+            newBeam.rampUpTimer = 0f;
+            newBeam.damageTickTimer = 0f;
+            newBeam.line = GetLineRendererFromPool();
 
             _activeBeams.Add(newBeam);
         }
@@ -166,6 +167,20 @@ namespace PatronesAplicados.RealImplementation
             {
                 ReturnLineRendererToPool(beam.line);
             }
+
+            beam.target = null;
+            beam.damageable = null;
+            beam.line = null;
+            _beamPool.Push(beam);
+        }
+
+        private void ClearActiveBeams()
+        {
+            for (int i = _activeBeams.Count - 1; i >= 0; i--)
+            {
+                DestroyBeam(_activeBeams[i]);
+            }
+            _activeBeams.Clear();
         }
 
         private LineRenderer GetLineRendererFromPool()
@@ -187,20 +202,7 @@ namespace PatronesAplicados.RealImplementation
             newLr.positionCount = 2;
             newLr.startWidth = beamWidth;
             newLr.endWidth = beamWidth;
-
-            if (beamMaterial != null)
-            {
-                newLr.sharedMaterial = beamMaterial;
-            }
-            else
-            {
-                if (_fallbackBeamMaterial == null)
-                {
-                    _fallbackBeamMaterial = new Material(Shader.Find("Sprites/Default"));
-                }
-                newLr.sharedMaterial = _fallbackBeamMaterial;
-            }
-
+            newLr.sharedMaterial = beamMaterial;
             newLr.startColor = Color.cyan;
             newLr.endColor = Color.blue;
 
@@ -209,7 +211,6 @@ namespace PatronesAplicados.RealImplementation
 
         private void ReturnLineRendererToPool(LineRenderer lr)
         {
-            if (lr == null) return;
             lr.gameObject.SetActive(false);
             _lineRendererPool.Enqueue(lr);
         }

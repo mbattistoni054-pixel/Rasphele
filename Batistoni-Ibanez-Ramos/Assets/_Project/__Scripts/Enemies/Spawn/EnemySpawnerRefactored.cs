@@ -64,6 +64,10 @@ namespace PatronesAplicados
         [Tooltip("Partículas de humo que aparecen junto con el enemigo (Recicladas con VfxPoolManager)")]
         public GameObject spawnSmokePrefab;
 
+        [Header("Bonos Aditivos por Debuffs (Solo Lectura)")]
+        [SerializeField] private float debuffHealthBonus;
+        [SerializeField] private float debuffDamageBonus;
+
         private readonly EnemyWaveLogic _waveLogic = new EnemyWaveLogic();
         private readonly NavMeshSpawnLocator _spawnLocator = new NavMeshSpawnLocator();
         private bool _isPaused;
@@ -83,6 +87,8 @@ namespace PatronesAplicados
         {
             _waveLogic.Reset();
             _currentActiveEnemies = 0;
+            debuffHealthBonus = 0f;
+            debuffDamageBonus = 0f;
 
             if (player == null)
             {
@@ -90,20 +96,30 @@ namespace PatronesAplicados
             }
 
             EventManager.Instance.StartListening(GameEventKeys.EnemyDied, OnEnemyDied);
-
+            EventManager.Instance.StartListening<float, float>(GameEventKeys.EnemyDifficultyBonusUpdated, OnEnemyDifficultyBonusUpdated);
         }
 
         private void OnDestroy()
         {
             PauseManager.Unregister(this);
 
-            EventManager.Instance.StopListening(GameEventKeys.EnemyDied, OnEnemyDied);
+            if (EventManager.Instance != null)
+            {
+                EventManager.Instance.StopListening(GameEventKeys.EnemyDied, OnEnemyDied);
+                EventManager.Instance.StopListening<float, float>(GameEventKeys.EnemyDifficultyBonusUpdated, OnEnemyDifficultyBonusUpdated);
+            }
         }
 
         private void OnEnemyDied()
         {
             _currentActiveEnemies--;
             if (_currentActiveEnemies < 0) _currentActiveEnemies = 0;
+        }
+
+        private void OnEnemyDifficultyBonusUpdated(float healthBonus, float damageBonus)
+        {
+            debuffHealthBonus = healthBonus;
+            debuffDamageBonus = damageBonus;
         }
 
         private void Update()
@@ -139,7 +155,17 @@ namespace PatronesAplicados
             if (enemyScript != null)
             {
                 _currentActiveEnemies++;
-                enemyFactory.SetupEnemy(enemyScript, spawnPos, player, currentWave.healthMultiplier, currentWave.damageMultiplier, selectedInfo.enemyPrefab.name);
+
+                float finalHealthMult = currentWave.healthMultiplier + debuffHealthBonus;
+                float finalDamageMult = currentWave.damageMultiplier + debuffDamageBonus;
+
+                enemyFactory.SetupEnemy(
+                    enemyScript,
+                    spawnPos,
+                    player,
+                    finalHealthMult,
+                    finalDamageMult,
+                    selectedInfo.enemyPrefab.name);
             }
         }
 

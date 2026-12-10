@@ -14,7 +14,7 @@ namespace PatronesAplicados
 
         private readonly List<IObserver> _allObservers = new List<IObserver>(4);
 
-        [SerializeField] protected EnemyData_Base data; 
+        [SerializeField] protected EnemyData_Base data;
 
         [Header("Object Pool")]
         public string poolKey;
@@ -60,7 +60,6 @@ namespace PatronesAplicados
 
         protected virtual void OnEnable()
         {
-
             isPaused = PauseManager.IsPaused;
             PauseManager.Register(this);
             if (isPaused)
@@ -88,14 +87,12 @@ namespace PatronesAplicados
             _cachedAnimator = GetComponentInChildren<Animator>();
 
             DamageableRegistry.Register(enemyCollider, this, transform);
-            
 
             _flashController.Initialize(this);
 
             maxHealth = data.MaxHealth;
             currentHealth = maxHealth;
             currentSpeed = UsesNavigation ? data.BaseSpeed : 0f;
-            
         }
 
         protected virtual void Start()
@@ -128,7 +125,6 @@ namespace PatronesAplicados
         protected virtual void OnDestroy()
         {
             PauseManager.Unregister(this);
-
             DamageableRegistry.Unregister(enemyCollider);
         }
 
@@ -144,11 +140,10 @@ namespace PatronesAplicados
             _flashController.RestoreOriginalMaterials();
 
             currentHealth = maxHealth;
-            currentSpeed = UsesNavigation ? (currentSpeed) : 0f; 
+            currentSpeed = UsesNavigation ? data.BaseSpeed : 0f;
 
             enemyCollider.enabled = true;
             DamageableRegistry.Register(enemyCollider, this, transform);
-            
 
             if (agent != null)
             {
@@ -165,8 +160,7 @@ namespace PatronesAplicados
         {
             InitializeComponents();
 
-            float baseHp = maxHealth;
-            maxHealth = baseHp * hpMult;
+            maxHealth = data.MaxHealth * hpMult;
             currentHealth = maxHealth;
             damageMultiplier = dmgMult;
         }
@@ -179,7 +173,6 @@ namespace PatronesAplicados
         protected virtual void Update()
         {
             if (isDead || isPaused) return;
-
             if (player == null) return;
 
             float dt = Time.deltaTime;
@@ -232,16 +225,14 @@ namespace PatronesAplicados
         {
             if (isDead) return;
 
-            float baseSpd = currentSpeed;
-            _statusHandler.ApplyAllEffects(in effects, sourceWeaponID, baseSpd);
+            _statusHandler.ApplyAllEffects(in effects, sourceWeaponID, data.BaseSpeed);
         }
 
         protected virtual void RecalculateSpeed()
         {
             if (!UsesNavigation) return;
 
-            float baseSpd = currentSpeed;
-            currentSpeed = _statusHandler.CalculateCurrentSpeed(baseSpd);
+            currentSpeed = _statusHandler.CalculateCurrentSpeed(data.BaseSpeed);
             if (agent != null && agent.enabled) agent.speed = currentSpeed;
         }
 
@@ -264,8 +255,10 @@ namespace PatronesAplicados
                 agent.isStopped = true;
             }
 
-            _cachedAnimator.speed = 0f;
-            
+            if (_cachedAnimator != null)
+            {
+                _cachedAnimator.speed = 0f;
+            }
         }
 
         public virtual void OnResume()
@@ -277,8 +270,10 @@ namespace PatronesAplicados
                 agent.velocity = _savedAgentVelocity;
             }
 
-            _cachedAnimator.speed = 1f;
-
+            if (_cachedAnimator != null)
+            {
+                _cachedAnimator.speed = 1f;
+            }
         }
 
         protected virtual void Die()

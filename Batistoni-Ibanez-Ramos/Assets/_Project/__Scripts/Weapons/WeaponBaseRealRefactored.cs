@@ -74,8 +74,6 @@ namespace PatronesAplicados.RealImplementation
             {
                 EventManager.Instance.StopListening(GameEventKeys.PlayerStatsUpdated, RequestStatsUpdate);
             }
-
-
         }
 
         public void EnsureInitialized()
@@ -98,13 +96,13 @@ namespace PatronesAplicados.RealImplementation
 
         private void RequestStatsUpdate()
         {
-            EventManager.Instance.TriggerEvent(GameEventKeys.RequestCurrentStats, _cachedStatsCallback); 
+            EventManager.Instance.TriggerEvent(GameEventKeys.RequestCurrentStats, _cachedStatsCallback);
         }
 
         private void OnReceiveStats(PlayerStatsRefactored stats)
         {
             if (stats == null) return;
-            cachedGlobalDamageMult = stats.globalDamageMultiplier;
+            cachedGlobalDamageMult = stats.GetTotalWeaponDamageMultiplier();
             cachedGlobalFireRateMult = stats.globalFireRateMultiplier;
             cachedGlobalRangeMult = stats.globalRangeMultiplier;
         }
@@ -123,7 +121,7 @@ namespace PatronesAplicados.RealImplementation
 
                 if (attackSuccessful)
                 {
-                    if (data.attackSound != null && AudioManager.Instance != null)
+                    if (data.attackSound != null)
                     {
                         AudioManager.Instance.PlaySFX(data.attackSound, "WeaponAttack");
                     }

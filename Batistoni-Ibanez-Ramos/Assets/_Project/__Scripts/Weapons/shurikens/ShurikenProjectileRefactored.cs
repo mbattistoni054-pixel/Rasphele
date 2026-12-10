@@ -19,7 +19,6 @@ namespace PatronesAplicados.RealImplementation
         private WeaponData.ImpactEffects _effects;
         private int _weaponID;
         private DamageType _damageType;
-        private LayerMask _enemyMask;
         private float _speed = 20f;
         private bool _isPaused;
 
@@ -48,28 +47,22 @@ namespace PatronesAplicados.RealImplementation
             _targetOrbitPos = pos;
         }
 
-        public void Fire(Transform enemy, float dmg, WeaponData.ImpactEffects fx, int wID, DamageType dType, LayerMask mask, float flightSpeed)
+        public void Fire(
+            Transform enemy,
+            IDamageable targetDamageable,
+            float dmg,
+            WeaponData.ImpactEffects fx,
+            int wID,
+            DamageType dType,
+            float flightSpeed)
         {
             _targetEnemy = enemy;
-            _targetDamageable = null;
-
-            if (_targetEnemy != null)
-            {
-                if (_targetEnemy.TryGetComponent(out Collider col))
-                {
-                    DamageableRegistry.TryGet(col, out _targetDamageable, out _);
-                }
-                if (_targetDamageable == null)
-                {
-                    _targetEnemy.TryGetComponent(out _targetDamageable);
-                }
-            }
+            _targetDamageable = targetDamageable;
 
             _damage = dmg;
             _effects = fx;
             _weaponID = wID;
             _damageType = dType;
-            _enemyMask = mask;
             _speed = flightSpeed > 0f ? flightSpeed : 20f;
 
             currentState = State.Attacking;
@@ -81,10 +74,7 @@ namespace PatronesAplicados.RealImplementation
 
             float dt = Time.deltaTime;
 
-            if (visualTransform != null)
-            {
-                visualTransform.Rotate(rotationSpeed * dt);
-            }
+            visualTransform.Rotate(rotationSpeed * dt);
 
             switch (currentState)
             {
@@ -99,14 +89,10 @@ namespace PatronesAplicados.RealImplementation
                         return;
                     }
 
-                    Vector3 toTarget = _targetEnemy.position - transform.position;
+                    Vector3 aimPoint = _targetEnemy.position + Vector3.up;
+                    Vector3 toTarget = aimPoint - transform.position;
                     if (toTarget.sqrMagnitude <= 1.0f)
                     {
-                        if (_targetDamageable == null)
-                        {
-                            _targetEnemy.TryGetComponent(out _targetDamageable);
-                        }
-
                         ApplyDamage(_targetDamageable);
                         currentState = State.Returning;
                         return;
@@ -136,21 +122,15 @@ namespace PatronesAplicados.RealImplementation
         {
             if (_isPaused || currentState != State.Attacking) return;
 
-            if (((1 << other.gameObject.layer) & _enemyMask) != 0 || other.CompareTag("Enemy"))
+            if (DamageableRegistry.TryGet(other, out IDamageable dmg, out _))
             {
-                if (DamageableRegistry.TryGet(other, out IDamageable dmg, out _))
-                {
-                    ApplyDamage(dmg);
-                }
-
+                ApplyDamage(dmg);
                 currentState = State.Returning;
             }
         }
 
         private void ApplyDamage(IDamageable dmg)
         {
-            if (dmg == null) return;
-
             bool isCrit = Random.Range(0f, 100f) <= _effects.critChance;
             dmg.TakeDamage(_damage, isCrit, _damageType);
             dmg.ApplyEffects(_effects, _weaponID);

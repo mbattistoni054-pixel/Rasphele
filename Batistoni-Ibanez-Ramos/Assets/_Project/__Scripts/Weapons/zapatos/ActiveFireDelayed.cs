@@ -1,6 +1,7 @@
 using UnityEngine;
 using PatronesAplicados;
 
+[RequireComponent(typeof(SphereCollider))]
 public class ActiveFireDelayed : MonoBehaviour, IPausable
 {
     public float timeEnd = 0.4f;
@@ -20,9 +21,7 @@ public class ActiveFireDelayed : MonoBehaviour, IPausable
         _actualTime = 0f;
         _hasActivated = false;
         _isPaused = PauseManager.IsPaused;
-
-        if (_cachedCollider == null) _cachedCollider = GetComponent<SphereCollider>();
-        if (_cachedCollider != null) _cachedCollider.enabled = false;
+        _cachedCollider.enabled = false;
 
         PauseManager.Register(this);
     }
@@ -40,10 +39,7 @@ public class ActiveFireDelayed : MonoBehaviour, IPausable
         if (_actualTime >= timeEnd)
         {
             _hasActivated = true;
-            if (_cachedCollider != null)
-            {
-                _cachedCollider.enabled = true;
-            }
+            _cachedCollider.enabled = true;
         }
     }
 

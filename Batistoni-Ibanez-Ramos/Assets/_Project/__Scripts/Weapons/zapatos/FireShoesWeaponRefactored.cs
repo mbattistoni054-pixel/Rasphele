@@ -6,6 +6,7 @@ namespace PatronesAplicados.RealImplementation
     {
         [Header("Ajustes del Rastro")]
         public LayerMask groundMask;
+        public LayerMask enemyLayer;
 
         private Vector3 _lastDropPosition;
 
@@ -17,12 +18,6 @@ namespace PatronesAplicados.RealImplementation
 
         protected override void Attack()
         {
-            if (data == null || data.projectilePrefab == null)
-            {
-                attackSuccessful = false;
-                return;
-            }
-
             bool isMoving = (transform.position - _lastDropPosition).sqrMagnitude > 0.01f;
             bool isGrounded = Physics.Raycast(transform.position + Vector3.up * 0.5f, Vector3.down, 1f, groundMask, QueryTriggerInteraction.Ignore);
 
@@ -33,25 +28,9 @@ namespace PatronesAplicados.RealImplementation
             }
 
             Vector3 spawnPos = transform.position + Vector3.up * 0.05f;
-            FireZoneRefactored fireZone = null;
+            FireZoneRefactored fireZone = ProjectilePoolManager.Instance.GetProjectile<FireZoneRefactored>(data.projectilePrefab, spawnPos, Quaternion.identity);
 
-            if (ProjectilePoolManager.Instance != null)
-            {
-                fireZone = ProjectilePoolManager.Instance.GetProjectile<FireZoneRefactored>(
-                    data.projectilePrefab,
-                    spawnPos,
-                    Quaternion.identity);
-            }
-            else
-            {
-                GameObject fireObj = Instantiate(data.projectilePrefab, spawnPos, Quaternion.identity);
-                fireObj.TryGetComponent(out fireZone);
-            }
-
-            if (fireZone != null)
-            {
-                fireZone.Setup(GetFinalDamage(), CurrentEffects, GetFinalRange(), WeaponID, CurrentDamageType, CurrentHeatHeal, CurrentDuration);
-            }
+            fireZone.Setup(GetFinalDamage(), CurrentEffects, GetFinalRange(), WeaponID, CurrentDamageType, CurrentHeatHeal, CurrentDuration, enemyLayer);
 
             _lastDropPosition = transform.position;
         }

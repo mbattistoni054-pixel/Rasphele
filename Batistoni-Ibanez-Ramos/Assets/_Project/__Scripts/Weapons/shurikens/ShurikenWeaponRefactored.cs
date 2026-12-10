@@ -26,12 +26,11 @@ namespace PatronesAplicados.RealImplementation
 
         protected override void Update()
         {
-            if (data == null || isPaused) return;
+            if (isPaused) return;
 
             CurrentDamageType = isMagicMode ? DamageType.Magico : data.damageType;
 
             float dt = Time.deltaTime;
-            currentCooldownTimer += dt;
 
             UpdateShurikenCount();
 
@@ -44,13 +43,9 @@ namespace PatronesAplicados.RealImplementation
 
             for (int i = 0; i < activeCount; i++)
             {
-                ShurikenProjectileRefactored shuriken = _shurikens[i];
-                if (shuriken != null)
-                {
-                    float angleRad = (_currentOrbitAngle + (i * angleStep)) * Mathf.Deg2Rad;
-                    Vector3 offset = new Vector3(Mathf.Sin(angleRad), 0f, Mathf.Cos(angleRad)) * orbitRadius;
-                    shuriken.UpdateOrbitPosition(orbitCenter + offset);
-                }
+                float angleRad = (_currentOrbitAngle + (i * angleStep)) * Mathf.Deg2Rad;
+                Vector3 offset = new Vector3(Mathf.Sin(angleRad), 0f, Mathf.Cos(angleRad)) * orbitRadius;
+                _shurikens[i].UpdateOrbitPosition(orbitCenter + offset);
             }
 
             _internalFireTimer += dt;
@@ -63,8 +58,7 @@ namespace PatronesAplicados.RealImplementation
 
         protected override void Attack()
         {
-            Transform nearestEnemy = FindNearestEnemy();
-            if (nearestEnemy == null)
+            if (!TryFindNearestEnemy(out Transform nearestEnemy, out IDamageable nearestDamageable))
             {
                 attackSuccessful = false;
                 return;
@@ -75,9 +69,15 @@ namespace PatronesAplicados.RealImplementation
             for (int i = 0; i < _shurikens.Count; i++)
             {
                 ShurikenProjectileRefactored shuriken = _shurikens[i];
-                if (shuriken != null && shuriken.IsIdle)
+                if (shuriken.IsIdle)
                 {
-                    shuriken.Fire(nearestEnemy, GetFinalDamage(), CurrentEffects, WeaponID, CurrentDamageType, enemyLayer, CurrentProjectileSpeed);
+                    shuriken.Fire(nearestEnemy, nearestDamageable, GetFinalDamage(), CurrentEffects, WeaponID, CurrentDamageType, CurrentProjectileSpeed);
+
+                    if (data.attackSound != null)
+                    {
+                        AudioManager.Instance.PlaySFX(data.attackSound, "WeaponAttack");
+                    }
+
                     fired = true;
                     break;
                 }
@@ -91,8 +91,6 @@ namespace PatronesAplicados.RealImplementation
 
         private void UpdateShurikenCount()
         {
-            if (data == null || data.projectilePrefab == null || ProjectilePoolManager.Instance == null) return;
-
             for (int i = _shurikens.Count - 1; i >= 0; i--)
             {
                 if (_shurikens[i] == null || !_shurikens[i].gameObject.activeInHierarchy)
@@ -103,56 +101,50 @@ namespace PatronesAplicados.RealImplementation
 
             while (_shurikens.Count < CurrentMultipleShots)
             {
-                ShurikenProjectileRefactored proj = ProjectilePoolManager.Instance.GetProjectile<ShurikenProjectileRefactored>(data.projectilePrefab, transform.position, Quaternion.identity);
+                ShurikenProjectileRefactored proj = ProjectilePoolManager.Instance.GetProjectile<ShurikenProjectileRefactored>(
+                    data.projectilePrefab,
+                    transform.position,
+                    Quaternion.identity);
 
-                if (proj != null)
-                {
-                    _shurikens.Add(proj);
-                    proj.ForceIdleState();
-                }
-                else
-                {
-                    break;
-                }
+                _shurikens.Add(proj);
+                proj.ForceIdleState();
             }
 
             while (_shurikens.Count > CurrentMultipleShots)
             {
                 int lastIndex = _shurikens.Count - 1;
-                if (_shurikens[lastIndex] != null)
-                {
-                    ProjectilePoolManager.Instance.ReturnProjectile(_shurikens[lastIndex].gameObject);
-                }
+                ProjectilePoolManager.Instance.ReturnProjectile(_shurikens[lastIndex].gameObject);
                 _shurikens.RemoveAt(lastIndex);
             }
         }
 
-        private Transform FindNearestEnemy()
+        private bool TryFindNearestEnemy(out Transform nearestTransform, out IDamageable nearestDamageable)
         {
             Vector3 myPos = transform.position;
-            int count = Physics.OverlapSphereNonAlloc(myPos, GetFinalRange(), HitBuffer, enemyLayer);
+            int count = Physics.OverlapSphereNonAlloc(myPos, GetFinalRange(), HitBuffer, enemyLayer, QueryTriggerInteraction.Collide);
 
             float shortestSqrDist = Mathf.Infinity;
-            Transform nearest = null;
+            nearestTransform = null;
+            nearestDamageable = null;
 
             for (int i = 0; i < count; i++)
             {
                 Collider col = HitBuffer[i];
-                if (col == null || !col.gameObject.activeInHierarchy) continue;
+                if (!col.gameObject.activeInHierarchy) continue;
 
-                Transform candidate = DamageableRegistry.TryGet(col, out _, out Transform root) && root != null
-                    ? root
-                    : col.transform;
+                if (!DamageableRegistry.TryGet(col, out IDamageable dmg, out Transform root)) continue;
+                if (root == null || !root.gameObject.activeInHierarchy) continue;
 
-                float sqrDist = (candidate.position - myPos).sqrMagnitude;
+                float sqrDist = (root.position - myPos).sqrMagnitude;
                 if (sqrDist < shortestSqrDist)
                 {
                     shortestSqrDist = sqrDist;
-                    nearest = candidate;
+                    nearestTransform = root;
+                    nearestDamageable = dmg;
                 }
             }
 
-            return nearest;
+            return nearestTransform != null;
         }
 
         public override void ResetWeaponStats()

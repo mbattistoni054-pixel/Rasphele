@@ -4,9 +4,9 @@ using PatronesAplicados.RealImplementation;
 
 namespace PatronesAplicados
 {
-    public class BossPlantRefactored : EnemyBaseRefactored
+    public class BossPlantRefactored : EnemyBaseRefactored, IBossOrbShooter
     {
-        EnemyData_BossPlant plantData => (EnemyData_BossPlant)data;
+        private EnemyData_BossPlant PlantData => (EnemyData_BossPlant)data;
 
         [Header("Ajustes de Escena (Todo lo demás se configura en EnemyData)")]
         public string bossDisplayName = "Planta Mutante";
@@ -16,27 +16,50 @@ namespace PatronesAplicados
         [Tooltip("Animator del jefe en la escena")]
         public Animator animator;
 
+        [Header("Fase 2: Estrategia de Disparo en Cono (Patrón Strategy)")]
+        [Tooltip("Cantidad de orbes simultáneos que salen en cada cono (3 o 5 recomendado)")]
+        [SerializeField] private int phase2ConeOrbCount = 5;
+        [Tooltip("Apertura total en grados del abanico de orbes")]
+        [SerializeField] private float phase2ConeSpreadAngle = 50f;
+        [Tooltip("Pausa en segundos entre cada volea en cono")]
+        [SerializeField] private float phase2DelayBetweenVolleys = 0.55f;
+
         private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int ShootHash = Animator.StringToHash("Shoot");
         private static readonly int CastHash = Animator.StringToHash("Cast");
 
         protected override bool UsesNavigation => false;
 
+        private IBossOrbAttackStrategy _orbAttackStrategy;
+        private DirectBurstOrbStrategy _phase1OrbStrategy;
+        private ConeSpreadOrbStrategy _phase2OrbStrategy;
+
         private bool _isPhase2;
         private float _attackTimer;
         private bool _isAttacking;
         private bool _heightOffsetApplied;
 
+        public Vector3 GetFireOrigin() => firePoint.position;
+        public Transform TargetPlayer => player;
+        public GameObject OrbPrefab => PlantData.OrbPrefab;
+        public float FinalOrbDamage => data.AttackDamage * damageMultiplier;
+        public int Phase1OrbCount => PlantData.OrbsPerBurst;
+        public int Phase2OrbCount => PlantData.OrbsPerBurstPhase2;
+        public float TimeBetweenOrbs => PlantData.TimeBetweenOrbs;
+        public bool CanContinueAttacking => !isDead && !isStunned && player != null;
+        public bool IsPausedState => isPaused || PauseManager.IsPaused;
+
         protected override void Awake()
         {
             base.Awake();
+            _phase1OrbStrategy = new DirectBurstOrbStrategy();
+            _phase2OrbStrategy = new ConeSpreadOrbStrategy(phase2ConeOrbCount, phase2ConeSpreadAngle, phase2DelayBetweenVolleys);
+            SetOrbAttackStrategy(_phase1OrbStrategy);
         }
 
         protected override void Start()
         {
             base.Start();
-
-            if (animator == null) animator = GetComponent<Animator>();
 
             if (!_heightOffsetApplied && spawnHeightOffset != 0f)
             {
@@ -54,16 +77,38 @@ namespace PatronesAplicados
             _isPhase2 = false;
             _isAttacking = false;
             _attackTimer = 0f;
+            SetOrbAttackStrategy(_phase1OrbStrategy);
 
             NotifyBossSpawned();
         }
 
+        public void SetOrbAttackStrategy(IBossOrbAttackStrategy newStrategy)
+        {
+            if (newStrategy == null) return;
+            _orbAttackStrategy = newStrategy;
+        }
+
+        public void TriggerShootAnimation()
+        {
+            animator.SetTrigger(ShootHash);
+        }
+
+        public IEnumerator WaitPausable(float seconds)
+        {
+            float elapsed = 0f;
+            while (elapsed < seconds)
+            {
+                if (!isPaused && !PauseManager.IsPaused)
+                {
+                    elapsed += Time.deltaTime;
+                }
+                yield return null;
+            }
+        }
+
         private void NotifyBossSpawned()
         {
-            if (EventManager.Instance != null)
-            {
-                EventManager.Instance.TriggerEvent(GameEventKeys.BossSpawned, bossDisplayName, currentHealth, maxHealth);
-            }
+            EventManager.Instance.TriggerEvent(GameEventKeys.BossSpawned, bossDisplayName, currentHealth, maxHealth);
         }
 
         protected override void Update()
@@ -79,7 +124,7 @@ namespace PatronesAplicados
                 _attackTimer = 0f;
 
                 float sqrDistance = (player.position - transform.position).sqrMagnitude;
-                float meleeRange = plantData.MeleeRange;
+                float meleeRange = PlantData.MeleeRange;
 
                 if (sqrDistance <= meleeRange * meleeRange)
                 {
@@ -107,11 +152,17 @@ namespace PatronesAplicados
             {
                 if (!_isPhase2 && currentHealth <= maxHealth * 0.5f)
                 {
-                    _isPhase2 = true;
+                    EnterPhase2();
                 }
 
                 EventManager.Instance.TriggerEvent(GameEventKeys.BossHealthChanged, currentHealth, maxHealth);
             }
+        }
+
+        private void EnterPhase2()
+        {
+            _isPhase2 = true;
+            SetOrbAttackStrategy(_phase2OrbStrategy);
         }
 
         public override void OnPause()
@@ -126,58 +177,37 @@ namespace PatronesAplicados
             animator.speed = 1f;
         }
 
-        private IEnumerator WaitPausableSeconds(float seconds)
-        {
-            float elapsed = 0f;
-            while (elapsed < seconds)
-            {
-                if (!isPaused && !PauseManager.IsPaused)
-                {
-                    elapsed += Time.deltaTime;
-                }
-                yield return null;
-            }
-        }
-
         private IEnumerator MeleeAttackRoutine()
         {
             _isAttacking = true;
 
             animator.SetTrigger(AttackHash);
 
-            yield return StartCoroutine(WaitPausableSeconds(plantData.MeleeHitDelay));
+            yield return StartCoroutine(WaitPausable(PlantData.MeleeHitDelay));
 
-            float hitRadius = plantData.MeleeRange + 1f;
+            float hitRadius = PlantData.MeleeRange + 1f;
             if (!isDead && !isStunned && player != null &&
                 (player.position - transform.position).sqrMagnitude <= hitRadius * hitRadius)
             {
-                float finalMeleeDmg = plantData.MeleeDamage * damageMultiplier;
+                float finalMeleeDmg = PlantData.MeleeDamage * damageMultiplier;
 
                 if (player.TryGetComponent(out IDamageable damageable))
                 {
                     damageable.TakeDamage(finalMeleeDmg);
                 }
-                else if (player.TryGetComponent(out PlayerHealthRefactored hpRefactored))
-                {
-                    hpRefactored.TakeDamage(finalMeleeDmg);
-                }
 
                 Vector3 pushDir = player.position - transform.position;
                 pushDir.y = 0f;
                 pushDir.Normalize();
-                Vector3 finalKnockback = (pushDir * plantData.BossKnockbackHorizontal) + (Vector3.up * plantData.BossKnockbackUpward);
+                Vector3 finalKnockback = (pushDir * PlantData.BossKnockbackHorizontal) + (Vector3.up * PlantData.BossKnockbackUpward);
 
                 if (player.TryGetComponent(out IKnockbackable knockbackable))
                 {
                     knockbackable.ApplyKnockback(finalKnockback, 0.4f);
                 }
-                else if (player.TryGetComponent(out PlayerControllerRefactored pcRefactored))
-                {
-                    pcRefactored.ApplyKnockback(finalKnockback, 0.4f);
-                }
             }
 
-            yield return StartCoroutine(WaitPausableSeconds(1f));
+            yield return StartCoroutine(WaitPausable(1f));
             _isAttacking = false;
         }
 
@@ -188,7 +218,7 @@ namespace PatronesAplicados
 
             if (randomRoll <= 70f)
             {
-                yield return StartCoroutine(AttackA_Burst());
+                yield return StartCoroutine(AttackA_OrbStrategy());
             }
             else
             {
@@ -198,36 +228,14 @@ namespace PatronesAplicados
             _isAttacking = false;
         }
 
-        private IEnumerator AttackA_Burst()
+        private IEnumerator AttackA_OrbStrategy()
         {
-            animator.SetTrigger(ShootHash);
-
-            int orbsToShoot = _isPhase2 ? plantData.OrbsPerBurstPhase2 : plantData.OrbsPerBurst;
-            float finalDamage = data.AttackDamage * damageMultiplier;
-
-            for (int i = 0; i < orbsToShoot; i++)
-            {
-                while (isPaused || PauseManager.IsPaused) yield return null;
-                if (isDead || isStunned || player == null) break;
-
-                Vector3 spawnOrigin = firePoint != null ? firePoint.position : transform.position + Vector3.up * 1.5f;
-                Vector3 aimDirection = ((player.position + Vector3.up * 1f) - spawnOrigin).normalized;
-                if (aimDirection == Vector3.zero) aimDirection = transform.forward;
-                Quaternion rot = Quaternion.LookRotation(aimDirection);
-
-
-                NEWBossOrb orbScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossOrb>(plantData.OrbPrefab, spawnOrigin, rot);
-
-                orbScript.Setup(finalDamage);
-
-                yield return StartCoroutine(WaitPausableSeconds(plantData.TimeBetweenOrbs));
-            }
+            yield return StartCoroutine(_orbAttackStrategy.Execute(this));
         }
 
         private IEnumerator AttackB_Roots_Routine()
         {
-
-            int rootsToSpawn = _isPhase2 ? Mathf.Max(1, plantData.RootsPhase2) : 1;
+            int rootsToSpawn = _isPhase2 ? Mathf.Max(1, PlantData.RootsPhase2) : 1;
             float finalDamage = data.AttackDamage * damageMultiplier;
 
             for (int i = 0; i < rootsToSpawn; i++)
@@ -237,19 +245,20 @@ namespace PatronesAplicados
 
                 animator.SetTrigger(CastHash);
 
-
-                NEWBossRootTrap trapScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossRootTrap>(plantData.RootTrapPrefab, player.position, Quaternion.identity);
+                NEWBossRootTrap trapScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossRootTrap>(
+                    PlantData.RootTrapPrefab,
+                    player.position,
+                    Quaternion.identity);
 
                 trapScript.Setup(player, finalDamage);
 
-
                 if (i < rootsToSpawn - 1)
                 {
-                    yield return StartCoroutine(WaitPausableSeconds(plantData.DelayBetweenRootsPhase2));
+                    yield return StartCoroutine(WaitPausable(PlantData.DelayBetweenRootsPhase2));
                 }
             }
 
-            yield return StartCoroutine(WaitPausableSeconds(1.5f));
+            yield return StartCoroutine(WaitPausable(1.5f));
         }
 
         protected override void Die()
@@ -257,11 +266,8 @@ namespace PatronesAplicados
             if (isDead) return;
             _isAttacking = false;
 
-            if (EventManager.Instance != null)
-            {
-                EventManager.Instance.TriggerEvent(GameEventKeys.BossDefeated);
-                EventManager.Instance.TriggerEvent(GameEventKeys.LevelComplete);
-            }
+            EventManager.Instance.TriggerEvent(GameEventKeys.BossDefeated);
+            EventManager.Instance.TriggerEvent(GameEventKeys.LevelComplete);
 
             base.Die();
         }
@@ -271,10 +277,10 @@ namespace PatronesAplicados
             if (data == null) return;
 
             Gizmos.color = new Color(1f, 0f, 0f, 0.3f);
-            Gizmos.DrawSphere(transform.position, plantData.MeleeRange);
+            Gizmos.DrawSphere(transform.position, PlantData.MeleeRange);
 
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(transform.position, plantData.MeleeRange);
+            Gizmos.DrawWireSphere(transform.position, PlantData.MeleeRange);
         }
     }
 }

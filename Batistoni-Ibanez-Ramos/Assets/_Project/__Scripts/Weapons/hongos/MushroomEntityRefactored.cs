@@ -34,7 +34,6 @@ namespace PatronesAplicados.RealImplementation
         private static float _nextAllowedPlayerHealTime;
         private static Transform _cachedPlayerTransform;
         private static IHealable _cachedPlayerHealable;
-        private static PlayerHealthRefactored _cachedPlayerHealth;
 
         private void Awake()
         {
@@ -58,7 +57,9 @@ namespace PatronesAplicados.RealImplementation
             SphereCollider childSphere = GetComponentInChildren<SphereCollider>();
             if (childSphere != null)
             {
-                float maxLossy = Mathf.Max(Mathf.Abs(childSphere.transform.lossyScale.x), Mathf.Abs(childSphere.transform.lossyScale.z));
+                float maxLossy = Mathf.Max(
+                    Mathf.Abs(childSphere.transform.lossyScale.x),
+                    Mathf.Abs(childSphere.transform.lossyScale.z));
                 float detectedWorldRadius = childSphere.radius * maxLossy;
                 if (detectedWorldRadius > 0.5f)
                 {
@@ -137,24 +138,14 @@ namespace PatronesAplicados.RealImplementation
         private void SporeTick()
         {
             DamagedTargets.Clear();
-
-            int maskToUse = _enemyMask.value != 0 ? _enemyMask.value : Physics.AllLayers;
-            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, _radius, HitBuffer, maskToUse, QueryTriggerInteraction.Collide);
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, _radius, HitBuffer, _enemyMask, QueryTriggerInteraction.Collide);
 
             for (int i = 0; i < hitCount; i++)
             {
                 Collider hit = HitBuffer[i];
-                if (hit == null || hit.CompareTag("Player")) continue;
+                if (hit == null) continue;
 
-                if (!DamageableRegistry.TryGet(hit, out IDamageable enemy, out Transform root))
-                {
-                    enemy = hit.GetComponentInParent<IDamageable>();
-                    root = enemy is Component comp ? comp.transform : hit.transform;
-                }
-
-                if (root != null && root.CompareTag("Player")) continue;
-
-                if (enemy != null && DamagedTargets.Add(enemy))
+                if (DamageableRegistry.TryGet(hit, out IDamageable enemy, out _) && DamagedTargets.Add(enemy))
                 {
                     bool isCrit = Random.Range(0f, 100f) <= _effects.critChance;
                     enemy.TakeDamage(_damage, isCrit, _damageType);
@@ -171,35 +162,20 @@ namespace PatronesAplicados.RealImplementation
         private void TryHealPlayerInRadius()
         {
             Transform playerTransform = GameManagerRefactored.Instance.Player;
-
+            if (playerTransform == null) return;
 
             Vector3 diff = playerTransform.position - transform.position;
             diff.y = 0f;
             if (diff.sqrMagnitude > _radius * _radius) return;
 
-            if (_cachedPlayerTransform != playerTransform || (_cachedPlayerHealable == null && _cachedPlayerHealth == null))
+            if (_cachedPlayerTransform != playerTransform)
             {
                 _cachedPlayerTransform = playerTransform;
-                if (!playerTransform.TryGetComponent(out _cachedPlayerHealable))
-                {
-                    _cachedPlayerHealable = playerTransform.GetComponentInChildren<IHealable>();
-                }
-                if (!playerTransform.TryGetComponent(out _cachedPlayerHealth))
-                {
-                    _cachedPlayerHealth = playerTransform.GetComponentInChildren<PlayerHealthRefactored>();
-                }
+                _cachedPlayerHealable = playerTransform.GetComponent<IHealable>();
             }
 
-            if (_cachedPlayerHealable != null)
-            {
-                _nextAllowedPlayerHealTime = Time.time + 0.95f;
-                _cachedPlayerHealable.Heal(_healAmount);
-            }
-            else if (_cachedPlayerHealth != null)
-            {
-                _nextAllowedPlayerHealTime = Time.time + 0.95f;
-                _cachedPlayerHealth.Heal(_healAmount);
-            }
+            _nextAllowedPlayerHealTime = Time.time + 0.95f;
+            _cachedPlayerHealable.Heal(_healAmount);
         }
 
         private void ReturnToPool()
@@ -208,7 +184,6 @@ namespace PatronesAplicados.RealImplementation
             _isReturned = true;
 
             ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
-
         }
 
         public void OnPause() => _isPaused = true;

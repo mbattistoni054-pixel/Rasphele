@@ -5,7 +5,7 @@ namespace PatronesAplicados.RealImplementation
 {
     public class HomingProjectileRefactored : MonoBehaviour, IProjectile, IPausable
     {
-        private float speed = 15f;
+        [SerializeField] private float speed = 15f;
         public float maxLifeTime = 5f;
         public float bounceSearchRadius = 15f;
 
@@ -141,26 +141,19 @@ namespace PatronesAplicados.RealImplementation
         {
             if (explosionVisualPrefab == null) return;
 
-            GameObject visualObj = VfxPoolManager.Instance != null
-                ? VfxPoolManager.Instance.GetVfx(explosionVisualPrefab, transform.position, Quaternion.identity, 2f)
-                : Instantiate(explosionVisualPrefab, transform.position, Quaternion.identity);
-
-            if (visualObj != null)
-            {
-                float visualScale = _expRadius * 2f;
-                visualObj.transform.localScale = new Vector3(visualScale, visualScale, visualScale);
-            }
+            GameObject visualObj = VfxPoolManager.Instance.GetVfx(explosionVisualPrefab, transform.position, Quaternion.identity, 2f);
+            float visualScale = _expRadius * 2f;
+            visualObj.transform.localScale = new Vector3(visualScale, visualScale, visualScale);
         }
 
         private void ExplodeAreaDamage(bool isCrit)
         {
             _explosionDamagedTargets.Clear();
-            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, _expRadius, _hitBuffer, _enemyMask);
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, _expRadius, _hitBuffer, _enemyMask, QueryTriggerInteraction.Collide);
 
             for (int i = 0; i < hitCount; i++)
             {
                 Collider hit = _hitBuffer[i];
-                if (hit == null) continue;
 
                 if (DamageableRegistry.TryGet(hit, out IDamageable hitDamageable, out _) &&
                     _explosionDamagedTargets.Add(hitDamageable))
@@ -182,7 +175,7 @@ namespace PatronesAplicados.RealImplementation
 
         private Transform FindNextTarget()
         {
-            int count = Physics.OverlapSphereNonAlloc(transform.position, bounceSearchRadius, _hitBuffer, _enemyMask);
+            int count = Physics.OverlapSphereNonAlloc(transform.position, bounceSearchRadius, _hitBuffer, _enemyMask, QueryTriggerInteraction.Collide);
             float shortestSqr = Mathf.Infinity;
             Transform nextTarget = null;
             Vector3 myPos = transform.position;
@@ -190,7 +183,7 @@ namespace PatronesAplicados.RealImplementation
             for (int i = 0; i < count; i++)
             {
                 Collider col = _hitBuffer[i];
-                if (col == null || !col.gameObject.activeInHierarchy) continue;
+                if (!col.gameObject.activeInHierarchy) continue;
 
                 if (!DamageableRegistry.TryGet(col, out _, out Transform candidateTransform)) continue;
                 if (candidateTransform == null || !candidateTransform.gameObject.activeInHierarchy) continue;
@@ -212,14 +205,7 @@ namespace PatronesAplicados.RealImplementation
             if (_isReturned) return;
             _isReturned = true;
 
-            if (ProjectilePoolManager.Instance != null)
-            {
-                ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
-            }
-            else
-            {
-                Destroy(gameObject);
-            }
+            ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
         }
 
         public void OnPause() => _isPaused = true;

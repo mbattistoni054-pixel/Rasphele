@@ -6,6 +6,7 @@ using PatronesAplicados.RealImplementation;
 namespace PatronesAplicados
 {
     [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider), typeof(PlayerView))]
+    [RequireComponent(typeof(PlayerHealthRefactored))]
     public class PlayerControllerRefactored : MonoBehaviour, IKnockbackable, IRootable, IPausable
     {
         [Header("Configuración (Modelo SO)")]
@@ -26,10 +27,9 @@ namespace PatronesAplicados
         public InputActionReference walkToggleAction;
         public InputActionReference togglePause;
 
-        [Header("Canvas & Menús")]
-        [SerializeField] private Canvas CanvasPause;
-        [SerializeField] private GameObject optionsMenu;
-        [SerializeField] private GameObject controlsMenu;
+        [Header("Screen Manager - Pausa")]
+        [Tooltip("Arrastra aquí el UIScreen del panel principal de Pausa.")]
+        [SerializeField] private UIScreen pauseScreen;
 
         private PlayerModel _model;
         private PlayerView _view;
@@ -37,7 +37,6 @@ namespace PatronesAplicados
         private PlayerMovement _movement;
         private PlayerHealthRefactored _health;
         private Rigidbody _rb;
-        private MenuPause _menuPause;
 
         private Dictionary<PlayerState, IPlayerState> _states;
         private IPlayerState _activeState;
@@ -62,11 +61,6 @@ namespace PatronesAplicados
             _view = GetComponent<PlayerView>();
             _health = GetComponent<PlayerHealthRefactored>();
 
-            if (CanvasPause != null)
-            {
-                _menuPause = CanvasPause.GetComponentInChildren<MenuPause>(true);
-            }
-
             _model = new PlayerModel(config);
             _controls = new PlayerControls(moveAction, jumpAction, slideAction, dashAction, walkToggleAction, togglePause, config.inputBufferTime);
             _movement = new PlayerMovement(_rb, col, transform, groundCheck, config);
@@ -74,11 +68,11 @@ namespace PatronesAplicados
             _view.Initialize(_model);
 
             InitializeStateMachine();
+        }
 
-            if (GameManagerRefactored.Instance != null)
-            {
-                GameManagerRefactored.Instance.RegisterPlayer(transform);
-            }
+        private void Start()
+        {
+            GameManagerRefactored.Instance.RegisterPlayer(transform);
         }
 
         private void InitializeStateMachine()
@@ -98,9 +92,9 @@ namespace PatronesAplicados
 
         public void TransitionToState(PlayerState nextStateType)
         {
-            if (_model.CurrentState == nextStateType && _activeState != null) return;
+            if (_model.CurrentState == nextStateType) return;
 
-            _activeState?.Exit();
+            _activeState.Exit();
             _model.CurrentState = nextStateType;
             currentState = nextStateType;
             _activeState = _states[nextStateType];
@@ -109,14 +103,14 @@ namespace PatronesAplicados
 
         private void OnEnable()
         {
-            _controls?.EnableKeys();
+            _controls.EnableKeys();
             _isPaused = PauseManager.IsPaused;
             PauseManager.Register(this);
         }
 
         private void OnDisable()
         {
-            _controls?.DisableKeys();
+            _controls.DisableKeys();
             PauseManager.Unregister(this);
         }
 
@@ -161,7 +155,7 @@ namespace PatronesAplicados
 
             if (_rootTimer <= 0f && _model.KnockbackTimer <= 0f)
             {
-                _activeState?.HandleInput(dt);
+                _activeState.HandleInput(dt);
             }
 
             _view.TickView(dt);
@@ -200,12 +194,12 @@ namespace PatronesAplicados
                 return;
             }
 
-            _activeState?.UpdatePhysics(fdt);
+            _activeState.UpdatePhysics(fdt);
         }
 
         private void UpdateDashCooldown(float dt)
         {
-            int maxDashesAllowed = 1 + (PlayerStatsRefactored.Instance != null ? PlayerStatsRefactored.Instance.itemExtraDashes : 0);
+            int maxDashesAllowed = 1 + PlayerStatsRefactored.Instance.itemExtraDashes;
             if (_model.CurrentDashesAvailable < maxDashesAllowed)
             {
                 float nextTimer = _model.DashCooldownTimer - dt;
@@ -224,8 +218,8 @@ namespace PatronesAplicados
 
         private void UpdateMovementRegen(float dt)
         {
-            if (_health == null || PlayerStatsRefactored.Instance == null || PlayerStatsRefactored.Instance.itemRegenMoving <= 0f)
-                return;
+            float regenAmount = PlayerStatsRefactored.Instance.itemRegenMoving;
+            if (regenAmount <= 0f) return;
 
             if (_movement.GetHorizontalSpeed() > 0.5f && _model.IsMoving && _model.IsGrounded)
             {
@@ -233,7 +227,7 @@ namespace PatronesAplicados
                 if (_model.RegenTimer >= 1f)
                 {
                     _model.RegenTimer = 0f;
-                    _health.Heal(PlayerStatsRefactored.Instance.itemRegenMoving);
+                    _health.Heal(regenAmount);
                 }
             }
         }
@@ -247,7 +241,7 @@ namespace PatronesAplicados
 
             if (_model.IsGrounded && _model.CurrentState == PlayerState.Airborne && _movement.GetVelocity().y <= 0f && _model.JumpCooldown <= 0f)
             {
-                _model.AdditionalJumpsLeft = PlayerStatsRefactored.Instance != null ? PlayerStatsRefactored.Instance.itemExtraJumps : 0;
+                _model.AdditionalJumpsLeft = PlayerStatsRefactored.Instance.itemExtraJumps;
                 TransitionToState(PlayerState.Walking);
             }
             else if (!_model.IsGrounded && _model.CurrentState == PlayerState.Walking && _model.CoyoteTimer <= 0f)
@@ -267,48 +261,14 @@ namespace PatronesAplicados
 
         public void TogglePause()
         {
-            if (CanvasPause == null) return;
-            if (MenuPause.LastToggleFrame == Time.frameCount) return;
-
-            MenuPause.LastToggleFrame = Time.frameCount;
-
-            if (_menuPause == null)
+            if (ScreenManager.Instance.IsBaseScreenActive)
             {
-                _menuPause = CanvasPause.GetComponentInChildren<MenuPause>(true);
-            }
-
-            bool isPauseOpen = CanvasPause.gameObject.activeInHierarchy;
-
-            if (isPauseOpen)
-            {
-                if (_menuPause != null)
-                {
-                    _menuPause.HandleEscapePressed();
-                }
-                else
-                {
-                    CanvasPause.gameObject.SetActive(false);
-                    PauseManager.RequestResume();
-                }
+                if (PauseManager.IsPaused) return;
+                ScreenManager.Instance.Push(pauseScreen);
             }
             else
             {
-                CanvasPause.gameObject.SetActive(true);
-
-                if (_menuPause == null)
-                {
-                    _menuPause = CanvasPause.GetComponentInChildren<MenuPause>(true);
-                }
-
-                if (_menuPause != null)
-                {
-                    _menuPause.RestoreMainPausePanel();
-                    _menuPause.RequestPauseOnce();
-                }
-                else
-                {
-                    PauseManager.RequestPause();
-                }
+                ScreenManager.Instance.Pop();
             }
         }
 
@@ -357,11 +317,7 @@ namespace PatronesAplicados
 
         public void TakeDamage(float amount)
         {
-            if (_health == null) _health = GetComponent<PlayerHealthRefactored>();
-            if (_health != null)
-            {
-                _health.TakeDamage(amount);
-            }
+            _health.TakeDamage(amount);
         }
 
         public void OnPause()
@@ -369,20 +325,17 @@ namespace PatronesAplicados
             if (_isPaused) return;
             _isPaused = true;
 
-            _view?.SetPaused(true);
+            _view.SetPaused(true);
             SetCameraScriptsPaused(true);
 
-            if (_rb != null)
+            _wasKinematicBeforePause = _rb.isKinematic;
+            if (!_rb.isKinematic)
             {
-                _wasKinematicBeforePause = _rb.isKinematic;
-                if (!_rb.isKinematic)
-                {
-                    _savedVelocity = _rb.linearVelocity;
-                    _savedAngularVelocity = _rb.angularVelocity;
-                    _rb.linearVelocity = Vector3.zero;
-                    _rb.angularVelocity = Vector3.zero;
-                    _rb.isKinematic = true;
-                }
+                _savedVelocity = _rb.linearVelocity;
+                _savedAngularVelocity = _rb.angularVelocity;
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+                _rb.isKinematic = true;
             }
         }
 
@@ -391,24 +344,19 @@ namespace PatronesAplicados
             if (!_isPaused) return;
             _isPaused = false;
 
-            _view?.SetPaused(false);
+            _view.SetPaused(false);
             SetCameraScriptsPaused(false);
 
-            if (_rb != null)
+            _rb.isKinematic = _wasKinematicBeforePause;
+            if (!_rb.isKinematic)
             {
-                _rb.isKinematic = _wasKinematicBeforePause;
-                if (!_rb.isKinematic)
-                {
-                    _rb.linearVelocity = _savedVelocity;
-                    _rb.angularVelocity = _savedAngularVelocity;
-                }
+                _rb.linearVelocity = _savedVelocity;
+                _rb.angularVelocity = _savedAngularVelocity;
             }
         }
 
         private void SetCameraScriptsPaused(bool paused)
         {
-            if (cam == null) return;
-
             if (paused)
             {
                 _pausedCameraBehaviours.Clear();
@@ -416,7 +364,7 @@ namespace PatronesAplicados
                 for (int i = 0; i < scripts.Length; i++)
                 {
                     MonoBehaviour mb = scripts[i];
-                    if (mb == null || !mb.enabled) continue;
+                    if (!mb.enabled) continue;
 
                     string typeName = mb.GetType().Name;
                     if (typeName.Contains("UniversalAdditionalCameraData") || typeName.Contains("Audio"))

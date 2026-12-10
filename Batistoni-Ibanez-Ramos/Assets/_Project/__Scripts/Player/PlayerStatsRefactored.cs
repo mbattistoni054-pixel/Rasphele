@@ -32,6 +32,11 @@ namespace PatronesAplicados
         public int shieldStacks = 0;
         public float weaponSpeedFlat = 0f;
 
+        [Header("Multiplicadores de Debuffs Permanentes (Solo Lectura)")]
+        public float debuffSpeedMultiplier = 1f;
+        public float debuffDamageTakenMultiplier = 1f;
+        public float debuffWeaponDamageMultiplier = 1f;
+
         private void Awake()
         {
             if (Instance == null) Instance = this;
@@ -40,14 +45,11 @@ namespace PatronesAplicados
 
         private void Start()
         {
-            if (EventManager.Instance != null)
-            {
-                EventManager.Instance.StartListening<int>(GameEventKeys.EnemyKilledGoldReward, AddMoney);
-                EventManager.Instance.StartListening<int, System.Action<bool>>(GameEventKeys.RequestSpendMoney, HandleSpendMoneyRequest);
-                EventManager.Instance.StartListening<System.Action<PlayerStatsRefactored>>(GameEventKeys.RequestCurrentStats, HandleStatsRequest);
-                EventManager.Instance.StartListening<float>(GameEventKeys.AddGlobalSpeed, AddGlobalSpeed);
-                EventManager.Instance.StartListening<float>(GameEventKeys.AddWeaponSpeedFlat, AddWeaponSpeedFlat);
-            }
+            EventManager.Instance.StartListening<int>(GameEventKeys.EnemyKilledGoldReward, AddMoney);
+            EventManager.Instance.StartListening<int, System.Action<bool>>(GameEventKeys.RequestSpendMoney, HandleSpendMoneyRequest);
+            EventManager.Instance.StartListening<System.Action<PlayerStatsRefactored>>(GameEventKeys.RequestCurrentStats, HandleStatsRequest);
+            EventManager.Instance.StartListening<float>(GameEventKeys.AddGlobalSpeed, AddGlobalSpeed);
+            EventManager.Instance.StartListening<float>(GameEventKeys.AddWeaponSpeedFlat, AddWeaponSpeedFlat);
         }
 
         private void OnDestroy()
@@ -75,10 +77,15 @@ namespace PatronesAplicados
 
         public void NotifyStatsUpdated()
         {
-            if (EventManager.Instance != null)
-            {
-                EventManager.Instance.TriggerEvent(GameEventKeys.PlayerStatsUpdated);
-            }
+            EventManager.Instance.TriggerEvent(GameEventKeys.PlayerStatsUpdated);
+        }
+
+        public void SetDebuffModifiers(PlayerDebuffModifiers modifiers)
+        {
+            debuffSpeedMultiplier = modifiers.SpeedMultiplier;
+            debuffDamageTakenMultiplier = modifiers.DamageTakenMultiplier;
+            debuffWeaponDamageMultiplier = modifiers.WeaponDamageMultiplier;
+            NotifyStatsUpdated();
         }
 
         public float GetTotalMaxHealth()
@@ -88,7 +95,20 @@ namespace PatronesAplicados
 
         public float GetTotalSpeed(float currentMovementStateSpeed)
         {
-            return (currentMovementStateSpeed + itemSpeedFlat) * itemSpeedMultiplier * globalSpeedMultiplier;
+            return (currentMovementStateSpeed + itemSpeedFlat)
+                * itemSpeedMultiplier
+                * globalSpeedMultiplier
+                * debuffSpeedMultiplier;
+        }
+
+        public float GetTotalDamageTakenMultiplier()
+        {
+            return itemDamageTakenMultiplier * debuffDamageTakenMultiplier;
+        }
+
+        public float GetTotalWeaponDamageMultiplier()
+        {
+            return globalDamageMultiplier * debuffWeaponDamageMultiplier;
         }
 
         public void AddWeaponSpeedFlat(float amount) { weaponSpeedFlat += amount; NotifyStatsUpdated(); }
@@ -126,10 +146,7 @@ namespace PatronesAplicados
 
             currentMoney += Mathf.CeilToInt(totalAmount);
 
-            if (EventManager.Instance != null)
-            {
-                EventManager.Instance.TriggerEvent(GameEventKeys.MoneyUpdated, currentMoney);
-            }
+            EventManager.Instance.TriggerEvent(GameEventKeys.MoneyUpdated, currentMoney);
         }
 
         public bool SpendMoney(int amount)
@@ -137,12 +154,7 @@ namespace PatronesAplicados
             if (currentMoney >= amount)
             {
                 currentMoney -= amount;
-
-                if (EventManager.Instance != null)
-                {
-                    EventManager.Instance.TriggerEvent(GameEventKeys.MoneyUpdated, currentMoney);
-                }
-
+                EventManager.Instance.TriggerEvent(GameEventKeys.MoneyUpdated, currentMoney);
                 return true;
             }
             return false;
