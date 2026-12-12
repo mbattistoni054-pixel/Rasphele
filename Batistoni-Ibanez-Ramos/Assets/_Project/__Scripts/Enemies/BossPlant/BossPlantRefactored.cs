@@ -17,7 +17,7 @@ namespace PatronesAplicados
         public Animator animator;
 
         [Header("Fase 2: Estrategia de Disparo en Cono (Patrón Strategy)")]
-        [Tooltip("Cantidad de orbes simultáneos que salen en cada cono (3 o 5 recomendado)")]
+        [Tooltip("Máximo de orbes simultáneos por cono (ej. 5). El total disparado siempre respeta OrbsPerBurstPhase2.")]
         [SerializeField] private int phase2ConeOrbCount = 5;
         [Tooltip("Apertura total en grados del abanico de orbes")]
         [SerializeField] private float phase2ConeSpreadAngle = 50f;
@@ -43,17 +43,21 @@ namespace PatronesAplicados
         public Transform TargetPlayer => player;
         public GameObject OrbPrefab => PlantData.OrbPrefab;
         public float FinalOrbDamage => data.AttackDamage * damageMultiplier;
-        public int Phase1OrbCount => PlantData.OrbsPerBurst;
-        public int Phase2OrbCount => PlantData.OrbsPerBurstPhase2;
-        public float TimeBetweenOrbs => PlantData.TimeBetweenOrbs;
         public bool CanContinueAttacking => !isDead && !isStunned && player != null;
         public bool IsPausedState => isPaused || PauseManager.IsPaused;
 
         protected override void Awake()
         {
             base.Awake();
-            _phase1OrbStrategy = new DirectBurstOrbStrategy();
-            _phase2OrbStrategy = new ConeSpreadOrbStrategy(phase2ConeOrbCount, phase2ConeSpreadAngle, phase2DelayBetweenVolleys);
+            _phase1OrbStrategy = new DirectBurstOrbStrategy(
+                PlantData.OrbsPerBurst,
+                PlantData.TimeBetweenOrbs);
+            _phase2OrbStrategy = new ConeSpreadOrbStrategy(
+                PlantData.OrbsPerBurstPhase2,
+                phase2ConeOrbCount,
+                phase2ConeSpreadAngle,
+                phase2DelayBetweenVolleys);
+
             SetOrbAttackStrategy(_phase1OrbStrategy);
         }
 
@@ -245,10 +249,7 @@ namespace PatronesAplicados
 
                 animator.SetTrigger(CastHash);
 
-                NEWBossRootTrap trapScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossRootTrap>(
-                    PlantData.RootTrapPrefab,
-                    player.position,
-                    Quaternion.identity);
+                NEWBossRootTrap trapScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossRootTrap>(PlantData.RootTrapPrefab, player.position, Quaternion.identity);
 
                 trapScript.Setup(player, finalDamage);
 

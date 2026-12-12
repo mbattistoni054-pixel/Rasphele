@@ -10,34 +10,36 @@ namespace PatronesAplicados
         Transform TargetPlayer { get; }
         GameObject OrbPrefab { get; }
         float FinalOrbDamage { get; }
-        int Phase1OrbCount { get; }
-        int Phase2OrbCount { get; }
-        float TimeBetweenOrbs { get; }
         bool CanContinueAttacking { get; }
         bool IsPausedState { get; }
         IEnumerator WaitPausable(float seconds);
         void TriggerShootAnimation();
     }
 
-
     public interface IBossOrbAttackStrategy
     {
         IEnumerator Execute(IBossOrbShooter shooter);
     }
 
-
     public sealed class DirectBurstOrbStrategy : IBossOrbAttackStrategy
     {
+        private readonly int _orbCount;
+        private readonly float _timeBetweenOrbs;
+
+        public DirectBurstOrbStrategy(int orbCount, float timeBetweenOrbs)
+        {
+            _orbCount = Mathf.Max(1, orbCount);
+            _timeBetweenOrbs = Mathf.Max(0.05f, timeBetweenOrbs);
+        }
+
         public IEnumerator Execute(IBossOrbShooter shooter)
         {
             if (shooter == null) yield break;
 
             shooter.TriggerShootAnimation();
-
-            int orbsToShoot = Mathf.Max(1, shooter.Phase1OrbCount);
             float finalDamage = shooter.FinalOrbDamage;
 
-            for (int i = 0; i < orbsToShoot; i++)
+            for (int i = 0; i < _orbCount; i++)
             {
                 while (shooter.IsPausedState) yield return null;
                 if (!shooter.CanContinueAttacking) break;
@@ -47,28 +49,29 @@ namespace PatronesAplicados
                 if (aimDirection == Vector3.zero) aimDirection = Vector3.forward;
 
                 Quaternion rot = Quaternion.LookRotation(aimDirection);
-                NEWBossOrb orbScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossOrb>(
-                    shooter.OrbPrefab,
-                    spawnOrigin,
-                    rot);
+                NEWBossOrb orbScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossOrb>(shooter.OrbPrefab, spawnOrigin, rot);
 
                 orbScript.Setup(finalDamage);
 
-                yield return shooter.WaitPausable(shooter.TimeBetweenOrbs);
+                if (i < _orbCount - 1)
+                {
+                    yield return shooter.WaitPausable(_timeBetweenOrbs);
+                }
             }
         }
     }
 
-
     public sealed class ConeSpreadOrbStrategy : IBossOrbAttackStrategy
     {
-        private readonly int _orbsPerCone;
+        private readonly int _totalOrbs;
+        private readonly int _maxOrbsPerCone;
         private readonly float _totalSpreadAngle;
         private readonly float _delayBetweenVolleys;
 
-        public ConeSpreadOrbStrategy(int orbsPerCone = 5, float totalSpreadAngle = 50f, float delayBetweenVolleys = 0.55f)
+        public ConeSpreadOrbStrategy(int totalOrbs, int maxOrbsPerCone = 5, float totalSpreadAngle = 50f, float delayBetweenVolleys = 0.55f)
         {
-            _orbsPerCone = Mathf.Max(3, orbsPerCone);
+            _totalOrbs = Mathf.Max(1, totalOrbs);
+            _maxOrbsPerCone = Mathf.Max(1, maxOrbsPerCone);
             _totalSpreadAngle = Mathf.Clamp(totalSpreadAngle, 10f, 160f);
             _delayBetweenVolleys = Mathf.Max(0.15f, delayBetweenVolleys);
         }
@@ -77,7 +80,8 @@ namespace PatronesAplicados
         {
             if (shooter == null) yield break;
 
-            int volleys = Mathf.Max(2, Mathf.CeilToInt((float)shooter.Phase2OrbCount / _orbsPerCone));
+            int volleys = Mathf.CeilToInt((float)_totalOrbs / _maxOrbsPerCone);
+            int remainingOrbs = _totalOrbs;
             float finalDamage = shooter.FinalOrbDamage;
             float halfAngle = _totalSpreadAngle * 0.5f;
 
@@ -85,6 +89,10 @@ namespace PatronesAplicados
             {
                 while (shooter.IsPausedState) yield return null;
                 if (!shooter.CanContinueAttacking) break;
+
+                int volleysLeft = volleys - v;
+                int orbsInThisVolley = Mathf.CeilToInt((float)remainingOrbs / volleysLeft);
+                remainingOrbs -= orbsInThisVolley;
 
                 shooter.TriggerShootAnimation();
 
@@ -94,16 +102,15 @@ namespace PatronesAplicados
 
                 Quaternion baseRotation = Quaternion.LookRotation(aimDirection);
 
-                for (int i = 0; i < _orbsPerCone; i++)
+                for (int i = 0; i < orbsInThisVolley; i++)
                 {
-                    float t = (float)i / (_orbsPerCone - 1);
-                    float yawOffset = Mathf.Lerp(-halfAngle, halfAngle, t);
+                    float yawOffset = orbsInThisVolley > 1
+                        ? Mathf.Lerp(-halfAngle, halfAngle, (float)i / (orbsInThisVolley - 1))
+                        : 0f;
+
                     Quaternion coneRotation = Quaternion.AngleAxis(yawOffset, Vector3.up) * baseRotation;
 
-                    NEWBossOrb orbScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossOrb>(
-                        shooter.OrbPrefab,
-                        spawnOrigin,
-                        coneRotation);
+                    NEWBossOrb orbScript = ProjectilePoolManager.Instance.GetProjectile<NEWBossOrb>(shooter.OrbPrefab, spawnOrigin, coneRotation);
 
                     orbScript.Setup(finalDamage);
                 }

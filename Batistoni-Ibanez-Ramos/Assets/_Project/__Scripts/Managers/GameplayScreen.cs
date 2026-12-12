@@ -6,6 +6,8 @@ namespace PatronesAplicados
     {
         private bool _isPausedByScreen;
 
+        public bool CanCloseWithBack => false;
+
         private void Start()
         {
             ScreenManager.Instance.Push(this);

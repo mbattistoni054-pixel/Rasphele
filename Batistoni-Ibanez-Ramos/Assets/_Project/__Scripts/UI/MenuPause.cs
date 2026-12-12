@@ -51,7 +51,7 @@ public class MenuPause : MonoBehaviour
 
     public void ChangeScene()
     {
-        ScreenManager.Instance.ClearStack();
+        ScreenManager.Instance.ClearStack(false);
         PauseManager.ClearAll();
         DamageableRegistry.Clear();
         SceneManager.LoadScene("Main Menu");

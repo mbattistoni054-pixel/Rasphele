@@ -263,12 +263,11 @@ namespace PatronesAplicados
         {
             if (ScreenManager.Instance.IsBaseScreenActive)
             {
-                if (PauseManager.IsPaused) return;
                 ScreenManager.Instance.Push(pauseScreen);
             }
             else
             {
-                ScreenManager.Instance.Pop();
+                ScreenManager.Instance.TryPopWithBack();
             }
         }
 

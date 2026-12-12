@@ -10,8 +10,9 @@ namespace PatronesAplicados
 
         private static readonly Color ExtraordinaryColor = new Color(1f, 0.5f, 0f);
 
-        [Header("Contenedor Principal")]
-        [SerializeField] private GameObject panel;
+        [Header("Pantalla en ScreenManager")]
+        [Tooltip("Arrastra aquí el UIScreen del panel hijo del Cofre Maldito (Allow Escape Back = desmarcado).")]
+        [SerializeField] private UIScreen rewardScreen;
 
         [Header("Objeto Obtenido")]
         [SerializeField] private Image itemIcon;
@@ -54,7 +55,7 @@ namespace PatronesAplicados
                 _debuffTooltip = debuffIcon.gameObject.AddComponent<TooltipTrigger>();
             }
 
-            panel.SetActive(false);
+            rewardScreen.Free();
         }
 
         private void Start()
@@ -80,6 +81,7 @@ namespace PatronesAplicados
             _playerInventory = playerTransform.GetComponent<PlayerInventory>();
             _playerDebuffs = playerTransform.GetComponent<PlayerDebuffController>();
         }
+
         public void ShowReward(ItemData item, DebuffData debuff)
         {
             if (item == null && debuff == null) return;
@@ -102,14 +104,13 @@ namespace PatronesAplicados
                 _debuffTooltip.SetupTooltip(debuff.debuffName, debuff.description);
             }
 
-            panel.SetActive(true);
-
             if (!_isOpen)
             {
                 _isOpen = true;
-                EventManager.Instance.TriggerEvent(GameEventKeys.PauseRequested);
+                ScreenManager.Instance.Push(rewardScreen);
             }
         }
+
         public void AcceptReward()
         {
             if (!_isOpen) return;
@@ -136,9 +137,7 @@ namespace PatronesAplicados
             _isOpen = false;
 
             TooltipManager.Instance.HideTooltip();
-            panel.SetActive(false);
-
-            EventManager.Instance.TriggerEvent(GameEventKeys.ResumeRequested);
+            ScreenManager.Instance.Pop();
         }
 
         private static Color GetTierColor(ItemTier tier)

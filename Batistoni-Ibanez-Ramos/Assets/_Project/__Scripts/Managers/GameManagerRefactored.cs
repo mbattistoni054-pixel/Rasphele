@@ -30,12 +30,15 @@ namespace PatronesAplicados
         private int _currentTimerSeconds = -1;
         private bool _isGameActive = true;
 
-        [Header("UI Menús de Fin de Nivel")]
-        public GameObject gameOverCanvas;
-        public GameObject levelCompleteCanvas;
+        [Header("UI Menús de Fin de Nivel (ScreenManager)")]
+        [Tooltip("Arrastra aquí el UIScreen de 'Canvas Derrota' (Allow Escape Back = desmarcado).")]
+        [SerializeField] private UIScreen gameOverScreen;
+
+        [Tooltip("Arrastra aquí el UIScreen de 'Canvas Victoria' (Allow Escape Back = desmarcado).")]
+        [SerializeField] private UIScreen levelCompleteScreen;
 
         [Header("Nombres de Escenas")]
-        public string mainMenuSceneName = "MainMenu";
+        public string mainMenuSceneName = "Main Menu";
 
         public GameObject globalVolume;
 
@@ -61,15 +64,12 @@ namespace PatronesAplicados
 
         private void Start()
         {
-            if (gameOverCanvas != null) gameOverCanvas.SetActive(false);
-            if (levelCompleteCanvas != null) levelCompleteCanvas.SetActive(false);
+            gameOverScreen.Free();
+            levelCompleteScreen.Free();
 
-            if (EventManager.Instance != null)
-            {
-                EventManager.Instance.StartListening(GameEventKeys.PlayerDeath, ShowGameOver);
-                EventManager.Instance.StartListening(GameEventKeys.LevelComplete, ShowLevelComplete);
-                EventManager.Instance.StartListening(GameEventKeys.ResumeRequested, OnResumeRequested);
-            }
+            EventManager.Instance.StartListening(GameEventKeys.PlayerDeath, ShowGameOver);
+            EventManager.Instance.StartListening(GameEventKeys.LevelComplete, ShowLevelComplete);
+            EventManager.Instance.StartListening(GameEventKeys.ResumeRequested, OnResumeRequested);
 
             _ = Player;
         }
@@ -110,18 +110,16 @@ namespace PatronesAplicados
             }
         }
 
-        public void ShowGameOver() => EndGameSession(gameOverCanvas);
+        public void ShowGameOver() => EndGameSession(gameOverScreen);
 
-        public void ShowLevelComplete() => EndGameSession(levelCompleteCanvas);
+        public void ShowLevelComplete() => EndGameSession(levelCompleteScreen);
 
-        private void EndGameSession(GameObject targetCanvas)
+        private void EndGameSession(UIScreen targetScreen)
         {
+            if (!_isGameActive) return;
             _isGameActive = false;
-            if (targetCanvas != null) targetCanvas.SetActive(true);
 
-            PauseManager.ForcePause();
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            ScreenManager.Instance.PushExclusive(targetScreen);
         }
 
         public void RestartLevel()
@@ -138,6 +136,7 @@ namespace PatronesAplicados
 
         private void ResetCaches()
         {
+            ScreenManager.Instance.ClearStack(false);
             PauseManager.ClearAll();
             DamageableRegistry.Clear();
         }

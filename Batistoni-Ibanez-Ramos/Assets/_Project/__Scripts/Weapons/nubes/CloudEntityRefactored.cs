@@ -141,12 +141,11 @@ namespace PatronesAplicados.RealImplementation
             Vector3 groundPosition = aoeVisual.position;
 
             DamagedTargets.Clear();
-            int hitCount = Physics.OverlapSphereNonAlloc(groundPosition, _radius, HitBuffer, _enemyMask);
+            int hitCount = Physics.OverlapSphereNonAlloc(groundPosition, _radius, HitBuffer, _enemyMask, QueryTriggerInteraction.Collide);
 
             for (int i = 0; i < hitCount; i++)
             {
                 Collider hit = HitBuffer[i];
-                if (hit == null) continue;
 
                 if (DamageableRegistry.TryGet(hit, out IDamageable enemy, out _) && DamagedTargets.Add(enemy))
                 {
@@ -168,11 +167,7 @@ namespace PatronesAplicados.RealImplementation
                 float groundY = ResolveGroundYBelow(cloudStartPos, groundPosition.y);
                 Vector3 groundEndPos = new Vector3(cloudStartPos.x, groundY - lightningGroundPenetration, cloudStartPos.z);
 
-                GameObject lightningObj = VfxPoolManager.Instance.GetVfx(
-                    lightningVisualPrefab,
-                    groundEndPos,
-                    Quaternion.identity,
-                    lightningVisualDuration);
+                GameObject lightningObj = VfxPoolManager.Instance.GetVfx(lightningVisualPrefab, groundEndPos, Quaternion.identity, lightningVisualDuration);
 
                 FitLightningBetweenPoints(lightningObj, cloudStartPos, groundEndPos);
             }
@@ -183,12 +178,11 @@ namespace PatronesAplicados.RealImplementation
             };
 
             DamagedTargets.Clear();
-            int hitCount = Physics.OverlapSphereNonAlloc(groundPosition, lightningRadius, HitBuffer, _enemyMask);
+            int hitCount = Physics.OverlapSphereNonAlloc(groundPosition, lightningRadius, HitBuffer, _enemyMask, QueryTriggerInteraction.Collide);
 
             for (int i = 0; i < hitCount; i++)
             {
                 Collider hit = HitBuffer[i];
-                if (hit == null) continue;
 
                 if (DamageableRegistry.TryGet(hit, out IDamageable enemy, out _) && DamagedTargets.Add(enemy))
                 {

@@ -75,8 +75,7 @@ namespace PatronesAplicados.RealImplementation
                     continue;
                 }
 
-                beam.line.SetPosition(0, myPos);
-                beam.line.SetPosition(1, beam.target.position + Vector3.up);
+                UpdateBeamPositions(beam.line, myPos, beam.target);
 
                 beam.damageTickTimer += dt;
                 if (beam.damageTickTimer >= tickRate)
@@ -107,8 +106,10 @@ namespace PatronesAplicados.RealImplementation
         {
             if (_activeBeams.Count >= CurrentMultipleShots) return;
 
+            float range = GetFinalRange();
+            float rangeSqr = range * range;
             Vector3 myPos = transform.position;
-            int count = Physics.OverlapSphereNonAlloc(myPos, GetFinalRange(), HitBuffer, enemyLayer, QueryTriggerInteraction.Collide);
+            int count = Physics.OverlapSphereNonAlloc(myPos, range, HitBuffer, enemyLayer, QueryTriggerInteraction.Collide);
 
             float shortestSqrDistance = Mathf.Infinity;
             Transform nearestEnemy = null;
@@ -125,7 +126,7 @@ namespace PatronesAplicados.RealImplementation
                 if (IsTargetAlreadyInBeam(enemyRoot)) continue;
 
                 float sqrDistance = (enemyRoot.position - myPos).sqrMagnitude;
-                if (sqrDistance < shortestSqrDistance)
+                if (sqrDistance <= rangeSqr && sqrDistance < shortestSqrDistance)
                 {
                     shortestSqrDistance = sqrDistance;
                     nearestEnemy = enemyRoot;
@@ -135,7 +136,7 @@ namespace PatronesAplicados.RealImplementation
 
             if (nearestEnemy != null)
             {
-                CreateBeam(nearestEnemy, nearestDamageable);
+                CreateBeam(nearestEnemy, nearestDamageable, myPos);
             }
         }
 
@@ -148,7 +149,7 @@ namespace PatronesAplicados.RealImplementation
             return false;
         }
 
-        private void CreateBeam(Transform target, IDamageable damageable)
+        private void CreateBeam(Transform target, IDamageable damageable, Vector3 originPos)
         {
             ActiveBeam newBeam = _beamPool.Count > 0 ? _beamPool.Pop() : new ActiveBeam();
             newBeam.target = target;
@@ -158,7 +159,14 @@ namespace PatronesAplicados.RealImplementation
             newBeam.damageTickTimer = 0f;
             newBeam.line = GetLineRendererFromPool();
 
+            UpdateBeamPositions(newBeam.line, originPos, target);
             _activeBeams.Add(newBeam);
+        }
+
+        private static void UpdateBeamPositions(LineRenderer line, Vector3 originPos, Transform target)
+        {
+            line.SetPosition(0, originPos);
+            line.SetPosition(1, target.position + Vector3.up);
         }
 
         private void DestroyBeam(ActiveBeam beam)
@@ -199,6 +207,7 @@ namespace PatronesAplicados.RealImplementation
             lineObj.transform.SetParent(transform);
             LineRenderer newLr = lineObj.AddComponent<LineRenderer>();
 
+            newLr.useWorldSpace = true;
             newLr.positionCount = 2;
             newLr.startWidth = beamWidth;
             newLr.endWidth = beamWidth;

@@ -63,10 +63,6 @@ public class NEWBossOrb : MonoBehaviour, IPausable
             {
                 damageable.TakeDamage(_damage);
             }
-            else if (other.TryGetComponent(out PlayerHealthRefactored refHealth))
-            {
-                refHealth.TakeDamage(_damage);
-            }
             Explode();
         }
         else if (((1 << other.gameObject.layer) & obstacleMask) != 0)
@@ -82,25 +78,10 @@ public class NEWBossOrb : MonoBehaviour, IPausable
 
         if (impactVisualPrefab != null)
         {
-            if (VfxPoolManager.Instance != null)
-            {
-                VfxPoolManager.Instance.GetVfx(impactVisualPrefab, transform.position, Quaternion.identity, impactVisualDuration);
-            }
-            else
-            {
-                GameObject vfx = Instantiate(impactVisualPrefab, transform.position, Quaternion.identity);
-                Destroy(vfx, impactVisualDuration);
-            }
+            VfxPoolManager.Instance.GetVfx(impactVisualPrefab, transform.position, Quaternion.identity, impactVisualDuration);
         }
 
-        if (ProjectilePoolManager.Instance != null)
-        {
-            ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
     }
 
     public void OnPause() => _isPaused = true;

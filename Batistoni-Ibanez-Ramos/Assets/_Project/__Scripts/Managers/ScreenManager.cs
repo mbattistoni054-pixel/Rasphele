@@ -64,6 +64,35 @@ namespace PatronesAplicados
             SyncDebug();
         }
 
+        public bool TryPopWithBack()
+        {
+            if (_screenStack.Count <= 1) return false;
+            if (!_screenStack.Peek().CanCloseWithBack) return false;
+
+            Pop();
+            return true;
+        }
+
+        public void PushExclusive(IScreen newScreen)
+        {
+            if (newScreen == null) return;
+
+            if (_screenStack.Count == 1)
+            {
+                _screenStack.Peek().Deactivate();
+            }
+            else
+            {
+                while (_screenStack.Count > 1)
+                {
+                    _screenStack.Pop().Free();
+                }
+            }
+
+            _screenStack.Push(newScreen);
+            newScreen.Activate();
+            SyncDebug();
+        }
 
         public void PopToBase()
         {
@@ -79,11 +108,15 @@ namespace PatronesAplicados
             SyncDebug();
         }
 
-        public void ClearStack()
+        public void ClearStack(bool freeScreens = true)
         {
             while (_screenStack.Count > 0)
             {
-                _screenStack.Pop().Free();
+                IScreen screen = _screenStack.Pop();
+                if (freeScreens)
+                {
+                    screen.Free();
+                }
             }
             SyncDebug();
         }

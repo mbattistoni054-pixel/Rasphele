@@ -9,8 +9,11 @@ public class NEWItemRewardUI : MonoBehaviour
 
     private static readonly Color ExtraordinaryColor = new Color(1f, 0.5f, 0f);
 
+    [Header("Pantalla en ScreenManager")]
+    [Tooltip("Arrastra aquí el UIScreen del panel hijo del Cofre Común (Allow Escape Back = desmarcado).")]
+    [SerializeField] private UIScreen rewardScreen;
+
     [Header("Elementos Visuales")]
-    public GameObject panel;
     public Image itemIcon;
     public Image border;
     public TextMeshProUGUI itemNameText;
@@ -19,13 +22,21 @@ public class NEWItemRewardUI : MonoBehaviour
 
     private ItemData _currentItem;
     private PlayerInventory _playerInventory;
+    private bool _isOpen;
 
     private void Awake()
     {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else if (Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
-        if (panel != null) panel.SetActive(false);
+        rewardScreen.Free();
     }
 
     private void Start()
@@ -33,23 +44,22 @@ public class NEWItemRewardUI : MonoBehaviour
         CachePlayerInventory();
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
     private void CachePlayerInventory()
     {
         if (_playerInventory != null) return;
 
-        Transform playerTransform = GameManagerRefactored.Instance != null
-            ? GameManagerRefactored.Instance.Player
-            : null;
-
-        if (playerTransform == null)
-        {
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player != null) playerTransform = player.transform;
-        }
-
+        Transform playerTransform = GameManagerRefactored.Instance.Player;
         if (playerTransform != null)
         {
-            playerTransform.TryGetComponent(out _playerInventory);
+            _playerInventory = playerTransform.GetComponent<PlayerInventory>();
         }
     }
 
@@ -58,9 +68,9 @@ public class NEWItemRewardUI : MonoBehaviour
         if (item == null) return;
 
         _currentItem = item;
-        if (itemIcon != null) itemIcon.sprite = item.icon;
-        if (itemNameText != null) itemNameText.text = item.itemName;
-        if (itemDescText != null) itemDescText.text = item.description;
+        itemIcon.sprite = item.icon;
+        itemNameText.text = item.itemName;
+        itemDescText.text = item.description;
 
         switch (item.tier)
         {
@@ -75,28 +85,18 @@ public class NEWItemRewardUI : MonoBehaviour
                 break;
         }
 
-        if (panel != null) panel.SetActive(true);
-
-        if (EventManager.Instance != null)
+        if (!_isOpen)
         {
-            EventManager.Instance.TriggerEvent(GameEventKeys.PauseRequested);
+            _isOpen = true;
+            ScreenManager.Instance.Push(rewardScreen);
         }
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
     }
 
     private void SetTierVisuals(string label, Color color)
     {
-        if (tierText != null)
-        {
-            tierText.text = label;
-            tierText.color = color;
-        }
-        if (border != null)
-        {
-            border.color = color;
-        }
+        tierText.text = label;
+        tierText.color = color;
+        border.color = color;
     }
 
     public void KeepItem()
@@ -104,10 +104,7 @@ public class NEWItemRewardUI : MonoBehaviour
         if (_currentItem == null) return;
 
         CachePlayerInventory();
-        if (_playerInventory != null)
-        {
-            _playerInventory.AddItem(_currentItem);
-        }
+        _playerInventory.AddItem(_currentItem);
         ClosePanel();
     }
 
@@ -115,22 +112,16 @@ public class NEWItemRewardUI : MonoBehaviour
     {
         if (_currentItem == null) return;
 
-        if (PlayerStatsRefactored.Instance != null)
-        {
-            PlayerStatsRefactored.Instance.AddMoney(25);
-        }
-
+        PlayerStatsRefactored.Instance.AddMoney(25);
         ClosePanel();
     }
 
     private void ClosePanel()
     {
         _currentItem = null;
-        if (panel != null) panel.SetActive(false);
+        _isOpen = false;
 
-        if (EventManager.Instance != null)
-        {
-            EventManager.Instance.TriggerEvent(GameEventKeys.ResumeRequested);
-        }
+        TooltipManager.Instance.HideTooltip();
+        ScreenManager.Instance.Pop();
     }
 }
