@@ -19,6 +19,8 @@ namespace PatronesAplicados
         public const string TimeUpdated = "TimeUpdated";
         public const string RequestCurrentStats = "RequestCurrentStats";
         public const string PlayerStatsUpdated = "PlayerStatsUpdated";
+        public const string PlayerDebuffApplied = "PlayerDebuffApplied";
+        public const string EnemyDifficultyBonusUpdated = "EnemyDifficultyBonusUpdated";
 
         public const string ShowInteractText = "ShowInteractText";
         public const string HideInteractText = "HideInteractText";
@@ -73,6 +75,7 @@ namespace PatronesAplicados
             {
                 if (thisEvent.GetType() != listener.GetType())
                 {
+                    Debug.LogError($"[EventManager] Conflicto de tipos en el evento '{eventName}'. Registrado: {thisEvent.GetType().Name}, Intentado: {listener.GetType().Name}");
                     return;
                 }
                 _eventDictionary[eventName] = Delegate.Combine(thisEvent, listener);

@@ -11,6 +11,7 @@ namespace PatronesAplicados.RealImplementation
         private DamageType _myDamageType;
         private float _playerHealAmount;
         private float _duration;
+        private LayerMask _enemyMask;
 
         private float _lifeTimer;
         private float _checkTimer;
@@ -43,7 +44,7 @@ namespace PatronesAplicados.RealImplementation
             PauseManager.Unregister(this);
         }
 
-        public void Setup(float weaponDamage, WeaponData.ImpactEffects weaponEffects, float weaponRange, int wID, DamageType dType, float pHealAmount, float duration)
+        public void Setup(float weaponDamage, WeaponData.ImpactEffects weaponEffects, float weaponRange, int wID, DamageType dType, float pHealAmount, float duration, LayerMask enemyMask)
         {
             _damage = weaponDamage;
             _effects = weaponEffects;
@@ -51,9 +52,10 @@ namespace PatronesAplicados.RealImplementation
             _myDamageType = dType;
             _playerHealAmount = pHealAmount;
             _duration = duration;
+            _enemyMask = enemyMask;
 
             _lifeTimer = 0f;
-            _checkTimer = 0.1f; 
+            _checkTimer = 0.1f;
             _isReturned = false;
 
             transform.localScale = new Vector3(weaponRange, 0.2f, weaponRange);
@@ -94,18 +96,14 @@ namespace PatronesAplicados.RealImplementation
         private void EvaluateFireZone()
         {
             Vector3 halfExtents = transform.localScale * 0.5f;
-            int hitCount = Physics.OverlapBoxNonAlloc(transform.position, halfExtents, HitBuffer, transform.rotation);
+            int hitCount = Physics.OverlapBoxNonAlloc(transform.position, halfExtents, HitBuffer, transform.rotation, _enemyMask, QueryTriggerInteraction.Collide);
 
             for (int i = 0; i < hitCount; i++)
             {
                 Collider other = HitBuffer[i];
-                if (other == null) continue;
 
                 if (DamageableRegistry.TryGet(other, out IDamageable targetDamageable, out Transform targetRoot))
                 {
-
-                    if (targetRoot != null && targetRoot.CompareTag("Player")) continue;
-
                     int enemyId = targetRoot != null ? targetRoot.GetInstanceID() : other.gameObject.GetInstanceID();
 
                     if (!LastDamageTimes.TryGetValue(enemyId, out float lastHitTime) || _pausableClock >= lastHitTime + 1f)
@@ -125,11 +123,15 @@ namespace PatronesAplicados.RealImplementation
 
         private void TryHealPlayerInZone(Vector3 halfExtents)
         {
-            Transform playerTransform = GameManagerRefactored.Instance != null
-                ? GameManagerRefactored.Instance.Player
-                : null;
-
+            Transform playerTransform = GameManagerRefactored.Instance.Player;
             if (playerTransform == null) return;
+
+            if (_cachedPlayerTransform != playerTransform)
+            {
+                _cachedPlayerTransform = playerTransform;
+                _cachedPlayerHealable = playerTransform.GetComponent<IHealable>();
+                LastDamageTimes.Clear();
+            }
 
             Vector3 localOffset = Quaternion.Inverse(transform.rotation) * (playerTransform.position - transform.position);
             if (Mathf.Abs(localOffset.x) > halfExtents.x ||
@@ -139,17 +141,8 @@ namespace PatronesAplicados.RealImplementation
                 return;
             }
 
-            if (_cachedPlayerTransform != playerTransform || _cachedPlayerHealable == null)
-            {
-                _cachedPlayerTransform = playerTransform;
-                playerTransform.TryGetComponent(out _cachedPlayerHealable);
-            }
-
-            if (_cachedPlayerHealable != null)
-            {
-                _nextPlayerHealTime = _pausableClock + 1f;
-                _cachedPlayerHealable.Heal(_playerHealAmount);
-            }
+            _nextPlayerHealTime = _pausableClock + 1f;
+            _cachedPlayerHealable.Heal(_playerHealAmount);
         }
 
         private static void CleanUpDictionary()
@@ -176,14 +169,7 @@ namespace PatronesAplicados.RealImplementation
             if (_isReturned) return;
             _isReturned = true;
 
-            if (ProjectilePoolManager.Instance != null)
-            {
-                ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
-            }
-            else
-            {
-                Destroy(gameObject);
-            }
+            ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
         }
 
         public void OnPause() => _isPaused = true;

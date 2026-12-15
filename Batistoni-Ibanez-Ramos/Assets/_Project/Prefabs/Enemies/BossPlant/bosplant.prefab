@@ -108,6 +108,9 @@ MonoBehaviour:
   spawnHeightOffset: 0
   firePoint: {fileID: 7206351634968706155}
   animator: {fileID: 5678127161924479791}
+  phase2ConeOrbCount: 5
+  phase2ConeSpreadAngle: 50
+  phase2DelayBetweenVolleys: 0.55
 --- !u!95 &5678127161924479791
 Animator:
   serializedVersion: 7

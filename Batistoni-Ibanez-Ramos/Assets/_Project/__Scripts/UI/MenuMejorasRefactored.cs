@@ -28,13 +28,10 @@ namespace PatronesAplicados
         private Transform _playerTransform;
         private PlayerExperienceRefactored _cachedPlayerExperience;
         private bool _isWeaponMode;
-        private bool _hasRequestedPause;
 
         private void OnEnable()
         {
             buttonWeapons.Clear();
-
-            RequestPauseOnce();
 
             _sessionLogic.FetchSessionDataFromEvents();
             CachePlayerAndWeapons();
@@ -55,39 +52,24 @@ namespace PatronesAplicados
 
         private void OnDisable()
         {
-            ReleasePauseOnce();
             buttonWeapons.Clear();
-        }
-
-        public void RequestPauseOnce()
-        {
-            if (_hasRequestedPause) return;
-            _hasRequestedPause = true;
-
-            PauseManager.RequestPause();
-        }
-
-        public void ReleasePauseOnce()
-        {
-            if (!_hasRequestedPause) return;
-            _hasRequestedPause = false;
-
-            PauseManager.RequestResume();
         }
 
         private void CachePlayerAndWeapons()
         {
             if (_playerTransform == null)
             {
-                _playerTransform =  GameManagerRefactored.Instance.Player;
+                _playerTransform = GameManagerRefactored.Instance.Player;
             }
 
-            if (_cachedPlayerExperience == null)
+            if (_cachedPlayerExperience == null && _playerTransform != null)
             {
-                _cachedPlayerExperience = UnityEngine.Object.FindFirstObjectByType<PlayerExperienceRefactored>();
+                _cachedPlayerExperience = _playerTransform.GetComponent<PlayerExperienceRefactored>();
             }
 
-            _playerActiveWeapons = _playerTransform != null ? _playerTransform.GetComponentsInChildren<WeaponBaseRealRefactored>() : Array.Empty<WeaponBaseRealRefactored>();
+            _playerActiveWeapons = _playerTransform != null
+                ? _playerTransform.GetComponentsInChildren<WeaponBaseRealRefactored>()
+                : Array.Empty<WeaponBaseRealRefactored>();
         }
 
         private void OpenNewWeaponMode()
@@ -96,7 +78,6 @@ namespace PatronesAplicados
             rightStatsUI.SetPanelActive(false);
 
             _weaponRewardService.RollAvailableWeapons(allWeaponPrefabs, _playerActiveWeapons, 3, buttonWeapons, _cardsViewBuffer);
-
             centerCardsUI.RenderCards("ELIGE UN ARMA NUEVA", _cardsViewBuffer);
         }
 
@@ -106,9 +87,7 @@ namespace PatronesAplicados
             rightStatsUI.SetPanelActive(true);
 
             _sessionLogic.GenerateGlobalUpgradeCards(3, _playerActiveWeapons, buttonWeapons, _cardsViewBuffer);
-
             centerCardsUI.RenderCards("ELIGE UNA MEJORA", _cardsViewBuffer);
-
             leftPanelUI.RenderEquippedWeaponButtons(_playerActiveWeapons);
 
             if (currentWeapon == null || !IsWeaponEquipped(currentWeapon))
@@ -121,7 +100,7 @@ namespace PatronesAplicados
 
         private bool IsWeaponEquipped(WeaponBaseRealRefactored targetWeapon)
         {
-            if (_playerActiveWeapons == null || targetWeapon == null) return false;
+            if (targetWeapon == null) return false;
 
             for (int i = 0; i < _playerActiveWeapons.Length; i++)
             {
@@ -132,7 +111,7 @@ namespace PatronesAplicados
 
         public void SelectWeaponOption(int index)
         {
-            if (_playerActiveWeapons != null && index >= 0 && index < _playerActiveWeapons.Length)
+            if (index >= 0 && index < _playerActiveWeapons.Length)
             {
                 currentWeapon = _playerActiveWeapons[index];
                 RefreshRightStats();
@@ -142,14 +121,12 @@ namespace PatronesAplicados
 
         public void RefreshRightStats()
         {
-
             rightStatsUI.RenderPlayerStats(_sessionLogic.PlayerStats);
             rightStatsUI.RenderWeaponStats(currentWeapon, _sessionLogic.AllAvailableUpgrades, _sessionLogic.ChosenUpgrades);
         }
 
         private void RefreshLeftPanel()
         {
-
             WeaponUpgradeProfile profile = _sessionLogic.RequestWeaponProfile(currentWeapon);
             leftPanelUI.RenderWeaponSlots(currentWeapon, profile);
         }
@@ -171,15 +148,13 @@ namespace PatronesAplicados
                 _sessionLogic.ApplySelectedUpgrade(index);
             }
 
-            ReleasePauseOnce();
-            gameObject.SetActive(false);
+            ScreenManager.Instance.Pop();
         }
 
         public void CloseMenu()
         {
             TooltipManager.Instance.HideTooltip();
-            ReleasePauseOnce();
-            gameObject.SetActive(false);
+            ScreenManager.Instance.Pop();
         }
 
         public void PointerOnUpgrade(int index)
@@ -194,10 +169,7 @@ namespace PatronesAplicados
 
         public void PointerOffUpgrade()
         {
-            if (rightStatsUI != null)
-            {
-                rightStatsUI.ClearWeaponStats();
-            }
+            rightStatsUI.ClearWeaponStats();
         }
     }
 }

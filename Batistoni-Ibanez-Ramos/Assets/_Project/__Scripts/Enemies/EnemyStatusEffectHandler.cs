@@ -6,18 +6,11 @@ namespace PatronesAplicados
 {
     public class EnemyStatusEffectHandler
     {
-        public const int BurnEffectId = 1;
-        public const int BleedEffectId = 2;
-        public const int PoisonEffectId = 3;
-
         private const int MaxFreezeStacks = 3;
         private const float FreezeDuration = 5f;
         private const float StunDuration = 2f;
         private const float StunImmunityDuration = 5f;
-        private const float DoTDuration = 3f;
-        private const float DoTTickInterval = 1f;
 
-        // Lista polimórfica genérica (Cumple OCP)
         private readonly List<IStatusEffect> _activeEffects = new List<IStatusEffect>(12);
         private int _nextSlowStackId = 1;
 
@@ -52,10 +45,6 @@ namespace PatronesAplicados
             _nextSlowStackId = 1;
         }
 
-        /// <summary>
-        /// Método abierto a extensión (OCP): permite registrar cualquier implementación nueva
-        /// de IStatusEffect (ej. Electrocutado, Corrosión) sin modificar esta clase.
-        /// </summary>
         public void AddEffect(IStatusEffect effect)
         {
             if (effect == null) return;
@@ -65,19 +54,14 @@ namespace PatronesAplicados
             effect.OnApply(in context);
         }
 
-        public void ApplyAllEffects(
-            in WeaponData.ImpactEffects effects,
-            int sourceWeaponID,
-            float baseSpeed,
-            Action onRecalculateSpeed = null,
-            Action<bool> onStunStateChanged = null)
+        public void ApplyAllEffects(in WeaponData.ImpactEffects effects, int sourceWeaponID, float baseSpeed, Action onRecalculateSpeed = null, Action<bool> onStunStateChanged = null)
         {
             if (onRecalculateSpeed != null) _onRecalculateSpeed = onRecalculateSpeed;
             if (onStunStateChanged != null) _onStunStateChanged = onStunStateChanged;
 
-            if (effects.burnDamage > 0f) ApplyBurn(effects.burnDamage, sourceWeaponID);
-            if (effects.bleedPercent > 0f) ApplyBleed(effects.bleedPercent, sourceWeaponID);
-            if (effects.poisonDamage > 0f) ApplyPoison(effects.poisonDamage, sourceWeaponID);
+            if (effects.burnDamage > 0f) ApplyDoT(in DoTProfile.Burn, effects.burnDamage, sourceWeaponID);
+            if (effects.bleedPercent > 0f) ApplyDoT(in DoTProfile.Bleed, effects.bleedPercent, sourceWeaponID);
+            if (effects.poisonDamage > 0f) ApplyDoT(in DoTProfile.Poison, effects.poisonDamage, sourceWeaponID);
 
             if (effects.freezePercent > 0f && CanApplyFreeze())
             {
@@ -89,6 +73,28 @@ namespace PatronesAplicados
             {
                 ApplyStunInstant();
             }
+        }
+
+        public void ApplyDoT(in DoTProfile profile, float value, int sourceWeaponId)
+        {
+            if (value <= 0f) return;
+
+            for (int i = 0; i < _activeEffects.Count; i++)
+            {
+                if (_activeEffects[i].EffectTypeId == profile.EffectTypeId &&
+                    _activeEffects[i].SourceId == sourceWeaponId &&
+                    _activeEffects[i] is DamageOverTimeEffect existingDoT)
+                {
+                    existingDoT.Refresh(value, profile.Duration);
+                    return;
+                }
+            }
+
+            DamageOverTimeEffect newDoT = StatusEffectPool<DamageOverTimeEffect>
+                .Get()
+                .Setup(in profile, sourceWeaponId, value);
+
+            AddEffect(newDoT);
         }
 
         public void Tick(float deltaTime, float currentHealth, Action<float, bool, DamageType, bool> onDealDamage)
@@ -116,46 +122,6 @@ namespace PatronesAplicados
             }
         }
 
-        public void ApplyBurn(float burnDamage, int weaponID)
-        {
-            AddOrRefreshDoT(BurnEffectId, weaponID, burnDamage, DamageType.Fuego, false, false);
-        }
-
-        public void ApplyBleed(float bleedPercent, int weaponID)
-        {
-            AddOrRefreshDoT(BleedEffectId, weaponID, bleedPercent, DamageType.Fisico, true, true);
-        }
-
-        public void ApplyPoison(float poisonDamage, int weaponID)
-        {
-            AddOrRefreshDoT(PoisonEffectId, weaponID, poisonDamage, DamageType.Veneno, false, false);
-        }
-
-        private void AddOrRefreshDoT(
-            int effectTypeId,
-            int weaponId,
-            float value,
-            DamageType damageType,
-            bool scalesWithCurrentHealth,
-            bool isBleedVisual)
-        {
-            for (int i = 0; i < _activeEffects.Count; i++)
-            {
-                if (_activeEffects[i].EffectTypeId == effectTypeId &&
-                    _activeEffects[i].SourceId == weaponId &&
-                    _activeEffects[i] is DamageOverTimeEffect existingDoT)
-                {
-                    existingDoT.Refresh(value, DoTDuration);
-                    return;
-                }
-            }
-
-            DamageOverTimeEffect newDoT = StatusEffectPool<DamageOverTimeEffect>.Get()
-                .Setup(effectTypeId, weaponId, value, DoTDuration, DoTTickInterval, damageType, scalesWithCurrentHealth, isBleedVisual);
-
-            AddEffect(newDoT);
-        }
-
         public bool CanApplyFreeze()
         {
             int slowCount = 0;
@@ -173,7 +139,8 @@ namespace PatronesAplicados
         {
             if (!CanApplyFreeze()) return;
 
-            SlowStatusEffect slow = StatusEffectPool<SlowStatusEffect>.Get()
+            SlowStatusEffect slow = StatusEffectPool<SlowStatusEffect>
+                .Get()
                 .Setup(_nextSlowStackId++, speedReduction, FreezeDuration);
 
             AddEffect(slow);
@@ -217,11 +184,7 @@ namespace PatronesAplicados
 
         private StatusEffectContext CreateContext(float currentHealth, Action<float, bool, DamageType, bool> onDealDamage)
         {
-            return new StatusEffectContext(
-                currentHealth,
-                onDealDamage,
-                _onRecalculateSpeed,
-                _internalStunHandler);
+            return new StatusEffectContext(currentHealth, onDealDamage, _onRecalculateSpeed, _internalStunHandler);
         }
     }
 }

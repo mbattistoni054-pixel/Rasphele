@@ -46,9 +46,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   data: {fileID: 11400000, guid: 23b91ddf63f49d649ad1e410949a242a, type: 2}
   heightOffset: 15
+  horizontalEntryOffset: 6
   spawnRadius: 8
+  minTargetSearchRadius: 25
+  targetEnemiesFirst: 1
   enemyLayer:
     serializedVersion: 2
     m_Bits: 128
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 8
   isCometMode: 0
   scatterAmount: 1

@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2611793721346069742
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7279883798749935783}
+  m_Layer: 0
+  m_Name: pos-rayo
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7279883798749935783
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2611793721346069742}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 5.3, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8260555759695286348}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3952883006274832017
 GameObject:
   m_ObjectHideFlags: 0
@@ -143,6 +174,7 @@ Transform:
   - {fileID: 3637172207565348002}
   - {fileID: 3512140255858810046}
   - {fileID: 2069595555783767836}
+  - {fileID: 7279883798749935783}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3682452352881313968
@@ -159,6 +191,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   aoeVisual: {fileID: 2069595555783767836}
   lightningVisualPrefab: {fileID: 3252934747038557076, guid: d6bbb94a87a972d47bc08f34c3a33b8f, type: 3}
+  lightningOriginPoint: {fileID: 7279883798749935783}
+  lightningVisualDuration: 1
+  lightningGroundPenetration: 0.5
 --- !u!1001 &3887571468793838409
 PrefabInstance:
   m_ObjectHideFlags: 0

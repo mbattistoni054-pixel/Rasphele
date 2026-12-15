@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 1946.9854, y: 5.58248, z: -57.142574}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 3, y: 3, z: 3}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6487860440387537516}
@@ -47,7 +47,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   currentState: 0
   visualTransform: {fileID: 6487860440387537516}
-  rotationSpeed: {x: 0, y: 0, z: 1000}
+  rotationSpeed: {x: 0, y: 0, z: 100}
 --- !u!1001 &5596794565593264273
 PrefabInstance:
   m_ObjectHideFlags: 0

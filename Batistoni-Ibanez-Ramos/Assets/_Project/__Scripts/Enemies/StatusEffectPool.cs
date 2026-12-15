@@ -4,6 +4,30 @@ using PatronesAplicados.RealImplementation;
 
 namespace PatronesAplicados
 {
+    public readonly struct DoTProfile
+    {
+        public readonly int EffectTypeId;
+        public readonly DamageType DamageType;
+        public readonly float Duration;
+        public readonly float TickInterval;
+        public readonly bool ScalesWithCurrentHealth;
+        public readonly bool IsBleedVisual;
+
+        public DoTProfile(int effectTypeId, DamageType damageType, float duration = 3f, float tickInterval = 1f, bool scalesWithCurrentHealth = false, bool isBleedVisual = false)
+        {
+            EffectTypeId = effectTypeId;
+            DamageType = damageType;
+            Duration = duration;
+            TickInterval = tickInterval;
+            ScalesWithCurrentHealth = scalesWithCurrentHealth;
+            IsBleedVisual = isBleedVisual;
+        }
+
+        public static readonly DoTProfile Burn = new DoTProfile(1, DamageType.Fuego, 3f, 1f, false, false);
+        public static readonly DoTProfile Bleed = new DoTProfile(2, DamageType.Fisico, 3f, 1f, true, true);
+        public static readonly DoTProfile Poison = new DoTProfile(3, DamageType.Veneno, 3f, 1f, false, false);
+    }
+
     public readonly struct StatusEffectContext
     {
         public readonly float CurrentHealth;
@@ -11,11 +35,7 @@ namespace PatronesAplicados
         public readonly Action RecalculateSpeedCallback;
         public readonly Action<bool> StunStateChangedCallback;
 
-        public StatusEffectContext(
-            float currentHealth,
-            Action<float, bool, DamageType, bool> dealDamageCallback,
-            Action recalculateSpeedCallback,
-            Action<bool> stunStateChangedCallback)
+        public StatusEffectContext(float currentHealth, Action<float, bool, DamageType, bool> dealDamageCallback, Action recalculateSpeedCallback, Action<bool> stunStateChangedCallback)
         {
             CurrentHealth = currentHealth;
             DealDamageCallback = dealDamageCallback;
@@ -23,7 +43,6 @@ namespace PatronesAplicados
             StunStateChangedCallback = stunStateChangedCallback;
         }
     }
-
 
     public static class StatusEffectPool<T> where T : class, IStatusEffect, new()
     {
@@ -39,38 +58,28 @@ namespace PatronesAplicados
 
     public class DamageOverTimeEffect : IStatusEffect
     {
-        public int EffectTypeId { get; private set; }
+        public int EffectTypeId => _profile.EffectTypeId;
         public int SourceId { get; private set; }
         public bool IsExpired => _timeLeft <= 0f;
 
+        private DoTProfile _profile;
         private float _value;
-        private float _duration;
         private float _timeLeft;
-        private float _tickInterval;
         private float _tickTimer;
-        private DamageType _damageType;
-        private bool _scalesWithCurrentHealth;
-        private bool _isBleedVisual;
 
-        public DamageOverTimeEffect Setup(int effectTypeId, int sourceWeaponId, float value, float duration, float tickInterval, DamageType damageType, bool scalesWithCurrentHealth, bool isBleedVisual)
+        public DamageOverTimeEffect Setup(in DoTProfile profile, int sourceWeaponId, float value)
         {
-            EffectTypeId = effectTypeId;
+            _profile = profile;
             SourceId = sourceWeaponId;
             _value = value;
-            _duration = duration;
-            _timeLeft = duration;
-            _tickInterval = tickInterval;
-            _tickTimer = tickInterval;
-            _damageType = damageType;
-            _scalesWithCurrentHealth = scalesWithCurrentHealth;
-            _isBleedVisual = isBleedVisual;
+            _timeLeft = profile.Duration;
+            _tickTimer = profile.TickInterval;
             return this;
         }
 
         public void Refresh(float newValue, float newDuration)
         {
             _value = newValue;
-            _duration = newDuration;
             _timeLeft = newDuration;
         }
 
@@ -83,12 +92,12 @@ namespace PatronesAplicados
 
             if (_tickTimer <= 0f)
             {
-                _tickTimer += _tickInterval;
-                float dmg = _scalesWithCurrentHealth
+                _tickTimer += _profile.TickInterval;
+                float dmg = _profile.ScalesWithCurrentHealth
                     ? context.CurrentHealth * (_value / 100f)
                     : _value;
 
-                context.DealDamageCallback?.Invoke(dmg, false, _damageType, _isBleedVisual);
+                context.DealDamageCallback?.Invoke(dmg, false, _profile.DamageType, _profile.IsBleedVisual);
             }
         }
 
@@ -140,7 +149,6 @@ namespace PatronesAplicados
 
         public void ReleaseToPool() => StatusEffectPool<SlowStatusEffect>.Release(this);
     }
-
 
     public class StunStatusEffect : IStatusEffect
     {
