@@ -308771,6 +308771,67 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0.25300002, z: 0}
   m_TimeToStationary: 0.5
+--- !u!1001 &1999972226
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -305.00705
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -13.32
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1896.7825
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 172737410940521959, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2542763677662136594, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: m_Name
+      value: NEW-Meteorito
+      objectReference: {fileID: 0}
+    - target: {fileID: 7715781879127233528, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 97e26afdd9d241849ba246a504965a24, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
 --- !u!1 &2000873524
 GameObject:
   m_ObjectHideFlags: 0
@@ -339999,3 +340060,4 @@ SceneRoots:
   - {fileID: 7893835480931609230}
   - {fileID: 1930181169}
   - {fileID: 438441760}
+  - {fileID: 1999972226}

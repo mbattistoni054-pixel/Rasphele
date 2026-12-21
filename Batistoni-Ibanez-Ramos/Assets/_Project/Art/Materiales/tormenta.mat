@@ -132,10 +132,11 @@ Material:
     - _distance: 493
     - _fallOff: 0.19
     - _noiseForce: 2
-    - _noiseScale: 528.2
+    - _noiseScale: 328
     m_Colors:
     - _BaseColor: {r: 0.81641865, g: 0, b: 1, a: 0.19215687}
-    - _Color: {r: 0.5621785, g: 0.16273585, b: 0.6509434, a: 1}
+    - _Color: {r: 0.7377845, g: 0.05439007, b: 0.8869762, a: 1}
+    - _Color_1: {r: 0.005223336, g: 0, b: 0.009433985, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _noiseSpeed: {r: -0.005, g: -0.005, b: 0, a: 0}
