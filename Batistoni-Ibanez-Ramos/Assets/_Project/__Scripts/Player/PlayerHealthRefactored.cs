@@ -15,6 +15,12 @@ namespace PatronesAplicados
         [Header("UI y Efectos")]
         public GameObject damagePopupPrefab;
 
+        [Header("Partículas de Daño")]
+        [Tooltip("Arrastra aquí tu hijo PS_PlayerHitBlood (Simulation Space = World, Rate over Time = 0).")]
+        [SerializeField] private ParticleSystem hitBloodParticles;
+        [Tooltip("Cantidad de gotas emitidas por cada golpe recibido.")]
+        [SerializeField] private int bloodEmitCount = 18;
+
         [Header("Shader Graph Interactivo: Escudo (Unlit/Lit Shader Graph)")]
         [Tooltip("Arrastra aquí la Esfera hija del jugador que tiene el Material creado desde tu Shader Graph del Escudo.")]
         public Renderer shieldRenderer;
@@ -305,6 +311,11 @@ namespace PatronesAplicados
             }
 
             amount *= PlayerStatsRefactored.Instance.GetTotalDamageTakenMultiplier();
+
+            if (hitBloodParticles != null && bloodEmitCount > 0)
+            {
+                hitBloodParticles.Emit(bloodEmitCount);
+            }
 
             if (hurtSound != null)
             {
