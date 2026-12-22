@@ -129,6 +129,9 @@ MonoBehaviour:
   fallbackDamage: 25
   warningVisual: {fileID: 7283719374978949452}
   rootVisual: {fileID: 7554694772546499596}
+  warningHeightScale: 0.1
+  trackingColor: {r: 1.4, g: 0.7, b: 0.05, a: 1}
+  lockedColor: {r: 1.8, g: 0.1, b: 0.1, a: 1}
 --- !u!1001 &24867545148356679
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1698,8 +1701,28 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8530717423151667252, guid: 44faa5dfee1bf0443b60e9e0a9a8b439, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6523352682906731422}
   m_SourcePrefab: {fileID: 100100000, guid: 44faa5dfee1bf0443b60e9e0a9a8b439, type: 3}
+--- !u!1 &4698150139867621418 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8530717423151667252, guid: 44faa5dfee1bf0443b60e9e0a9a8b439, type: 3}
+  m_PrefabInstance: {fileID: 3985717442150281246}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6523352682906731422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4698150139867621418}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: afef5b0ae3896b043b3ccd57e221f201, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &7283719374978949452 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5928114571116155218, guid: 44faa5dfee1bf0443b60e9e0a9a8b439, type: 3}

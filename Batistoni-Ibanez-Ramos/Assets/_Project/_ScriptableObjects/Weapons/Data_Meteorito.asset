@@ -16,13 +16,14 @@ MonoBehaviour:
   maxImpactUpgrades: 1
   weaponName: Meteorito
   weaponIcon: {fileID: 21300000, guid: f4fd29da8f4d41c45afd257e74d0d7b7, type: 3}
-  projectilePrefab: {fileID: 2542763677662136594, guid: d45f17f7ef313e6438fabcffc05011cd, type: 3}
+  projectilePrefab: {fileID: 7003381880178119990, guid: 3eb29764c4f48f746812629e56aea252, type: 3}
   attackSound: {fileID: 0}
   damageType: 1
   baseDamage: 50
   baseCooldown: 5
   baseRange: 15
   baseDuration: 0
+  baseProjectileSpeed: 20
   multipleShots: 1
   chainBounces: 0
   explosiveRadius: 0

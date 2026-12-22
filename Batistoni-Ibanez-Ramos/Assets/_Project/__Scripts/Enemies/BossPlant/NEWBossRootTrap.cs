@@ -17,19 +17,25 @@ public class NEWBossRootTrap : MonoBehaviour, IPausable
     public Transform warningVisual;
     public Transform rootVisual;
 
+    [Header("Colores del Telégrafo (GroundTelegraphVisual)")]
+    public float warningHeightScale = 0.1f;
+    [ColorUsage(true, true)]
+    public Color trackingColor = new Color(1.4f, 0.7f, 0.05f, 1f);
+    [ColorUsage(true, true)]
+    public Color lockedColor = new Color(1.8f, 0.1f, 0.1f, 1f);
+
     private Transform _playerTarget;
     private float _damage;
     private bool _isPaused;
     private bool _hasTriggeredHitOnPlayer;
 
-    private Renderer _warningRenderer;
-    private Color _originalWarningColor = new Color(1f, 0.5f, 0f, 0.5f);
-    private MaterialPropertyBlock _propBlock;
-    private bool _isVisualInitialized;
-
+    private GroundTelegraphVisual _warningTelegraph;
     private readonly Collider[] _hitBuffer = new Collider[64];
-    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    private void Awake()
+    {
+        EnsureTelegraphComponent();
+    }
 
     private void OnEnable()
     {
@@ -37,39 +43,34 @@ public class NEWBossRootTrap : MonoBehaviour, IPausable
         PauseManager.Register(this);
     }
 
-    private void InitializeVisualCache()
+    private void OnDisable()
     {
-        if (_isVisualInitialized) return;
-        _isVisualInitialized = true;
+        PauseManager.Unregister(this);
+        StopAllCoroutines();
+    }
 
-        _propBlock = new MaterialPropertyBlock();
+    private void EnsureTelegraphComponent()
+    {
+        if (_warningTelegraph != null || warningVisual == null) return;
 
-        if (warningVisual != null)
+        if (!warningVisual.TryGetComponent(out _warningTelegraph))
         {
-            _warningRenderer = warningVisual.GetComponent<Renderer>();
-            if (_warningRenderer != null && _warningRenderer.sharedMaterial != null)
-            {
-                if (_warningRenderer.sharedMaterial.HasProperty(BaseColorId))
-                    _originalWarningColor = _warningRenderer.sharedMaterial.GetColor(BaseColorId);
-                else if (_warningRenderer.sharedMaterial.HasProperty(ColorId))
-                    _originalWarningColor = _warningRenderer.sharedMaterial.GetColor(ColorId);
-            }
+            _warningTelegraph = warningVisual.gameObject.AddComponent<GroundTelegraphVisual>();
         }
     }
 
     public void Setup(Transform target, float dmg)
     {
-        InitializeVisualCache();
+        EnsureTelegraphComponent();
 
         _playerTarget = target;
         _damage = dmg > 0f ? dmg : fallbackDamage;
         _hasTriggeredHitOnPlayer = false;
 
-        if (warningVisual != null)
+        if (_warningTelegraph != null)
         {
-            warningVisual.localScale = new Vector3(trapRadius * 2f, 0.1f, trapRadius * 2f);
-            warningVisual.gameObject.SetActive(true);
-            SetWarningColor(_originalWarningColor);
+            _warningTelegraph.SetVisible(true);
+            _warningTelegraph.Configure(trapRadius, warningHeightScale, trackingColor, 0f);
         }
 
         if (rootVisual != null)
@@ -81,39 +82,12 @@ public class NEWBossRootTrap : MonoBehaviour, IPausable
         StartCoroutine(TrapRoutine());
     }
 
-    private void SetWarningColor(Color c)
-    {
-        if (_warningRenderer == null || _propBlock == null) return;
-
-        _warningRenderer.GetPropertyBlock(_propBlock);
-        _propBlock.SetColor(BaseColorId, c);
-        _propBlock.SetColor(ColorId, c);
-        _warningRenderer.SetPropertyBlock(_propBlock);
-    }
-
-    private void OnDisable()
-    {
-        PauseManager.Unregister(this);
-        StopAllCoroutines();
-    }
-
-    private IEnumerator WaitPausableSeconds(float seconds)
-    {
-        float elapsed = 0f;
-        while (elapsed < seconds)
-        {
-            if (!_isPaused && !PauseManager.IsPaused)
-            {
-                elapsed += Time.deltaTime;
-            }
-            yield return null;
-        }
-    }
-
     private IEnumerator TrapRoutine()
     {
-        float timer = 0f;
-        while (timer < followTime)
+        float totalWarningTime = Mathf.Max(0.05f, followTime + lockWarningTime);
+        float elapsed = 0f;
+
+        while (elapsed < followTime)
         {
             if (!_isPaused && !PauseManager.IsPaused)
             {
@@ -122,16 +96,38 @@ public class NEWBossRootTrap : MonoBehaviour, IPausable
                     Vector3 targetPos = new Vector3(_playerTarget.position.x, _playerTarget.position.y + 0.1f, _playerTarget.position.z);
                     transform.position = Vector3.Lerp(transform.position, targetPos, Time.deltaTime * 10f);
                 }
-                timer += Time.deltaTime;
+
+                elapsed += Time.deltaTime;
+                if (_warningTelegraph != null)
+                {
+                    _warningTelegraph.SetProgress(elapsed / totalWarningTime);
+                }
             }
             yield return null;
         }
 
-        SetWarningColor(Color.red);
+        if (_warningTelegraph != null)
+        {
+            _warningTelegraph.SetColor(lockedColor);
+        }
 
-        yield return StartCoroutine(WaitPausableSeconds(lockWarningTime));
+        float lockElapsed = 0f;
+        while (lockElapsed < lockWarningTime)
+        {
+            if (!_isPaused && !PauseManager.IsPaused)
+            {
+                lockElapsed += Time.deltaTime;
+                elapsed += Time.deltaTime;
 
-        if (warningVisual != null) warningVisual.gameObject.SetActive(false);
+                if (_warningTelegraph != null)
+                {
+                    _warningTelegraph.SetProgress(elapsed / totalWarningTime);
+                }
+            }
+            yield return null;
+        }
+
+        if (_warningTelegraph != null) _warningTelegraph.SetVisible(false);
         if (rootVisual != null) rootVisual.gameObject.SetActive(true);
 
         float activeElapsed = 0f;
@@ -150,20 +146,12 @@ public class NEWBossRootTrap : MonoBehaviour, IPausable
         }
 
         if (rootVisual != null) rootVisual.gameObject.SetActive(false);
-
-        if (ProjectilePoolManager.Instance != null)
-        {
-            ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        ProjectilePoolManager.Instance.ReturnProjectile(gameObject);
     }
 
     private void TryDamageAndRootPlayer(float stunTime)
     {
-        if (_playerTarget == null && GameManagerRefactored.Instance != null)
+        if (_playerTarget == null)
         {
             _playerTarget = GameManagerRefactored.Instance.Player;
         }
@@ -188,18 +176,9 @@ public class NEWBossRootTrap : MonoBehaviour, IPausable
             for (int i = 0; i < hitCount; i++)
             {
                 Collider hit = _hitBuffer[i];
-                if (hit == null) continue;
-
                 if (hit.CompareTag("Player"))
                 {
                     foundPlayer = hit.transform;
-                    break;
-                }
-
-                PlayerControllerRefactored pc = hit.GetComponentInParent<PlayerControllerRefactored>();
-                if (pc != null)
-                {
-                    foundPlayer = pc.transform;
                     break;
                 }
             }
@@ -209,40 +188,13 @@ public class NEWBossRootTrap : MonoBehaviour, IPausable
 
         _hasTriggeredHitOnPlayer = true;
 
-        PlayerHealthRefactored hp = foundPlayer.GetComponentInParent<PlayerHealthRefactored>()
-                                    ?? foundPlayer.GetComponentInChildren<PlayerHealthRefactored>();
-        if (hp != null)
-        {
-            hp.TakeDamage(_damage);
-        }
-        else
-        {
-            IDamageable damageable = foundPlayer.GetComponentInParent<IDamageable>()
-                                     ?? foundPlayer.GetComponentInChildren<IDamageable>();
-            damageable?.TakeDamage(_damage);
-        }
-
-        PlayerControllerRefactored playerCtrl = foundPlayer.GetComponentInParent<PlayerControllerRefactored>() ?? foundPlayer.GetComponentInChildren<PlayerControllerRefactored>();
-        if (playerCtrl != null)
-        {
-            playerCtrl.ApplyRoot(stunTime);
-            return;
-        }
+        IDamageable damageable = foundPlayer.GetComponentInParent<IDamageable>()
+                                 ?? foundPlayer.GetComponentInChildren<IDamageable>();
+        damageable?.TakeDamage(_damage);
 
         IRootable rootable = foundPlayer.GetComponentInParent<IRootable>()
                              ?? foundPlayer.GetComponentInChildren<IRootable>();
-        if (rootable != null)
-        {
-            rootable.ApplyRoot(stunTime);
-            return;
-        }
-
-        IKnockbackable knockbackable = foundPlayer.GetComponentInParent<IKnockbackable>()
-                                       ?? foundPlayer.GetComponentInChildren<IKnockbackable>();
-        if (knockbackable != null)
-        {
-            knockbackable.ApplyKnockback(Vector3.zero, stunTime);
-        }
+        rootable?.ApplyRoot(stunTime);
     }
 
     public void OnPause() => _isPaused = true;

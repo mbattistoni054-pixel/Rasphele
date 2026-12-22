@@ -21,12 +21,14 @@ namespace PatronesAplicados.RealImplementation
         [Tooltip("Factor de radio de explosión y marcador con la mejora de fragmentación (Scatter).")]
         public float scatterRadiusMultiplier = 0.85f;
 
-        [Header("Marcador Visual en el Suelo")]
-        [Tooltip("Prefab del círculo de alerta en el suelo (sin PooledExplosionVisual ni Collider).")]
+        [Header("Marcador Visual en el Suelo (GroundTelegraphVisual)")]
+        [Tooltip("Prefab del círculo de alerta en el suelo (con SG_GroundTelegraphAoE y GroundTelegraphVisual, sin Collider ni PooledExplosionVisual).")]
         public GameObject landingMarkerPrefab;
         public float markerHeightScale = 0.08f;
-        public Color markerNormalColor = new Color(1f, 0.35f, 0f, 0.45f);
-        public Color markerCometColor = new Color(0f, 0.8f, 1f, 0.45f);
+        [ColorUsage(true, true)]
+        public Color markerNormalColor = new Color(1.5f, 0.35f, 0.05f, 1f);
+        [ColorUsage(true, true)]
+        public Color markerCometColor = new Color(0.1f, 1.2f, 1.8f, 1f);
 
         private float _damage;
         private WeaponData.ImpactEffects _effects;
@@ -36,7 +38,8 @@ namespace PatronesAplicados.RealImplementation
         private LayerMask _enemyMask;
         private Vector3 _impactPoint;
 
-        private GameObject _activeMarker;
+        private GroundTelegraphVisual _activeTelegraph;
+
         private Vector3 _originalScale;
         private Renderer[] _cachedRenderers;
         private ParticleSystem[] _cachedParticles;
@@ -44,6 +47,8 @@ namespace PatronesAplicados.RealImplementation
         private Color _originalColor = Color.white;
 
         private float _telegraphTimer;
+        private float _elapsedSinceSpawn;
+        private float _totalImpactDuration;
         private bool _isFalling;
         private bool _isReturned;
         private bool _isPaused;
@@ -80,7 +85,7 @@ namespace PatronesAplicados.RealImplementation
         private void OnDisable()
         {
             PauseManager.Unregister(this);
-            ReleaseLandingMarker();
+            ReleaseTelegraph();
             SetMeteorVisualsActive(false);
         }
 
@@ -112,9 +117,14 @@ namespace PatronesAplicados.RealImplementation
                 ApplyRendererColor(_cachedRenderers[i], meteorColor);
             }
 
-            SpawnLandingMarker(impactPoint, impactNormal, isComet);
-
             _telegraphTimer = Mathf.Max(0f, telegraphLeadTime);
+            float travelTime = fallSpeed > 0.01f ? (Vector3.Distance(transform.position, _impactPoint) / fallSpeed) : 0f;
+            _totalImpactDuration = Mathf.Max(0.05f, _telegraphTimer + travelTime);
+            _elapsedSinceSpawn = 0f;
+
+            ReleaseTelegraph();
+            _activeTelegraph = GroundTelegraphVisual.SpawnPooled(landingMarkerPrefab, impactPoint, impactNormal, _finalExplosionRadius, markerHeightScale, isComet ? markerCometColor : markerNormalColor);
+
             _isFalling = _telegraphTimer <= 0f;
             SetMeteorVisualsActive(_isFalling);
         }
@@ -150,34 +160,13 @@ namespace PatronesAplicados.RealImplementation
             targetRenderer.SetPropertyBlock(_propBlock);
         }
 
-        private void SpawnLandingMarker(Vector3 impactPoint, Vector3 impactNormal, bool isComet)
+        private void ReleaseTelegraph()
         {
-            ReleaseLandingMarker();
-            if (landingMarkerPrefab == null) return;
+            if (_activeTelegraph == null) return;
 
-            Vector3 normal = impactNormal.sqrMagnitude > 0.0001f ? impactNormal.normalized : Vector3.up;
-            Vector3 markerPos = impactPoint + (normal * 0.05f);
-            Quaternion markerRot = Quaternion.FromToRotation(Vector3.up, normal);
-
-            _activeMarker = VfxPoolManager.Instance.GetVfx(landingMarkerPrefab, markerPos, markerRot, 0f);
-            float diameter = _finalExplosionRadius * 2f;
-            _activeMarker.transform.localScale = new Vector3(diameter, markerHeightScale, diameter);
-
-            Renderer markerRenderer = _activeMarker.GetComponentInChildren<Renderer>();
-            ApplyRendererColor(markerRenderer, isComet ? markerCometColor : markerNormalColor);
-        }
-
-        private void ReleaseLandingMarker()
-        {
-            if (_activeMarker == null) return;
-
-            GameObject markerToReturn = _activeMarker;
-            _activeMarker = null;
-
-            if (VfxPoolManager.Instance != null)
-            {
-                VfxPoolManager.Instance.ReturnVfx(markerToReturn);
-            }
+            GroundTelegraphVisual telegraphToRelease = _activeTelegraph;
+            _activeTelegraph = null;
+            telegraphToRelease.ReleaseToPool();
         }
 
         private void Update()
@@ -185,6 +174,12 @@ namespace PatronesAplicados.RealImplementation
             if (_isReturned || _isPaused) return;
 
             float dt = Time.deltaTime;
+            _elapsedSinceSpawn += dt;
+
+            if (_activeTelegraph != null)
+            {
+                _activeTelegraph.SetProgress(_elapsedSinceSpawn / _totalImpactDuration);
+            }
 
             if (!_isFalling)
             {
@@ -208,7 +203,7 @@ namespace PatronesAplicados.RealImplementation
 
         private void ExplodeAndReturn()
         {
-            ReleaseLandingMarker();
+            ReleaseTelegraph();
 
             if (explosionVisualPrefab != null)
             {
@@ -228,7 +223,6 @@ namespace PatronesAplicados.RealImplementation
             for (int i = 0; i < hitCount; i++)
             {
                 Collider hit = HitBuffer[i];
-                if (hit == null) continue;
 
                 if (DamageableRegistry.TryGet(hit, out IDamageable enemy, out _) && DamagedTargets.Add(enemy))
                 {

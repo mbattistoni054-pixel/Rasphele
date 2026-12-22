@@ -10,17 +10,21 @@ namespace PatronesAplicados.RealImplementation
         public float orbitRadius = 2f;
         public float orbitSpeed = 120f;
 
-        [HideInInspector] public bool isMagicMode;
+        [Header("Modo Mágico (SG_ShurikenArcane)")]
+        [Tooltip("Se activa automáticamente con la mejora MagicMode, o puedes marcarlo en Play Mode para probar el shader.")]
+        public bool isMagicMode;
 
         private readonly List<ShurikenProjectileRefactored> _shurikens = new List<ShurikenProjectileRefactored>(8);
         private float _currentOrbitAngle;
         private float _internalFireTimer;
+        private bool _lastSyncedMagicMode;
 
         private static readonly Collider[] HitBuffer = new Collider[64];
 
         protected override void Start()
         {
             base.Start();
+            _lastSyncedMagicMode = isMagicMode;
             UpdateShurikenCount();
         }
 
@@ -33,6 +37,15 @@ namespace PatronesAplicados.RealImplementation
             float dt = Time.deltaTime;
 
             UpdateShurikenCount();
+
+            if (_lastSyncedMagicMode != isMagicMode)
+            {
+                _lastSyncedMagicMode = isMagicMode;
+                for (int i = 0; i < _shurikens.Count; i++)
+                {
+                    _shurikens[i].SetMagicMode(isMagicMode);
+                }
+            }
 
             _currentOrbitAngle += orbitSpeed * dt;
             if (_currentOrbitAngle >= 360f) _currentOrbitAngle -= 360f;
@@ -101,13 +114,11 @@ namespace PatronesAplicados.RealImplementation
 
             while (_shurikens.Count < CurrentMultipleShots)
             {
-                ShurikenProjectileRefactored proj = ProjectilePoolManager.Instance.GetProjectile<ShurikenProjectileRefactored>(
-                    data.projectilePrefab,
-                    transform.position,
-                    Quaternion.identity);
+                ShurikenProjectileRefactored proj = ProjectilePoolManager.Instance.GetProjectile<ShurikenProjectileRefactored>(data.projectilePrefab, transform.position, Quaternion.identity);
 
                 _shurikens.Add(proj);
                 proj.ForceIdleState();
+                proj.SetMagicMode(isMagicMode, instant: true);
             }
 
             while (_shurikens.Count > CurrentMultipleShots)

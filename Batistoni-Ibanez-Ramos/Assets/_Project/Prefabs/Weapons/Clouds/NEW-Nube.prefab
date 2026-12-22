@@ -40,7 +40,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3512140255858810046}
-  - component: {fileID: 3627503421935118321}
   - component: {fileID: 5193582460234616747}
   - component: {fileID: 2052542378795188090}
   m_Layer: 0
@@ -65,14 +64,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8260555759695286348}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
---- !u!33 &3627503421935118321
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3952883006274832017}
-  m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &5193582460234616747
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -190,6 +181,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   aoeVisual: {fileID: 2069595555783767836}
+  telegraphMarkerPrefab: {fileID: 169925712043817886, guid: 8587393dc73cee84183ce0ab013471e0, type: 3}
+  telegraphLeadTime: 0.65
+  markerHeightScale: 0.08
+  keepMarkerVisibleWhileActive: 1
+  cloudTelegraphColor: {r: 0.15, g: 0.85, b: 1.6, a: 1}
+  stormIdleCharge: 0.35
+  stormFlashDecaySpeed: 1.25
   lightningVisualPrefab: {fileID: 3252934747038557076, guid: d6bbb94a87a972d47bc08f34c3a33b8f, type: 3}
   lightningOriginPoint: {fileID: 7279883798749935783}
   lightningVisualDuration: 1
@@ -258,6 +256,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -2185454106722852770, guid: c77bf6eeda3bcd54c915bef818dee4ec, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f728d0bf014c27b41a448e8059300b7a, type: 2}
     - target: {fileID: 919132149155446097, guid: c77bf6eeda3bcd54c915bef818dee4ec, type: 3}
       propertyPath: m_Name
       value: clouds

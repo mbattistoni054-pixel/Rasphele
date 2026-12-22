@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace PatronesAplicados
 {
+
     public class CursedChestStructure : MonoBehaviour
     {
         [Header("Maldiciones Posibles")]
@@ -25,24 +26,69 @@ namespace PatronesAplicados
         [Range(0f, 100f)]
         [SerializeField] private float extraordinaryChance = 35f;
 
+        [Header("Shader Dinámico (SG_CursedChest)")]
+        [Tooltip("Velocidad con la que se intensifican las grietas violetas cuando el jugador se acerca.")]
+        [SerializeField] private float glowTransitionSpeed = 3.5f;
+
+        private static readonly int ProximityGlowId = Shader.PropertyToID("_ProximityGlow");
+
         private bool _isPlayerNear;
         private PlayerDebuffController _nearbyPlayerDebuffs;
+        private float _currentProximityGlow;
 
         private readonly List<DebuffData> _unappliedBuffer = new List<DebuffData>(4);
+        private readonly List<Renderer> _meshRenderers = new List<Renderer>(4);
+        private MaterialPropertyBlock _propBlock;
+
+        private void Awake()
+        {
+            _propBlock = new MaterialPropertyBlock();
+
+            Renderer[] allRenderers = GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < allRenderers.Length; i++)
+            {
+                if (allRenderers[i] is MeshRenderer || allRenderers[i] is SkinnedMeshRenderer)
+                {
+                    _meshRenderers.Add(allRenderers[i]);
+                }
+            }
+        }
 
         private void OnEnable()
         {
             _isPlayerNear = false;
             _nearbyPlayerDebuffs = null;
+            _currentProximityGlow = 0f;
+            ApplyProximityGlow(0f);
         }
 
         private void Update()
         {
             if (PauseManager.IsPaused) return;
 
+            float targetGlow = _isPlayerNear ? 1f : 0f;
+            if (!Mathf.Approximately(_currentProximityGlow, targetGlow))
+            {
+                _currentProximityGlow = Mathf.MoveTowards(_currentProximityGlow, targetGlow, glowTransitionSpeed * Time.deltaTime);
+                ApplyProximityGlow(_currentProximityGlow);
+            }
+
             if (_isPlayerNear && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             {
                 OpenCursedChest();
+            }
+        }
+
+        private void ApplyProximityGlow(float value)
+        {
+            if (_propBlock == null || _meshRenderers.Count == 0) return;
+
+            for (int i = 0; i < _meshRenderers.Count; i++)
+            {
+                Renderer r = _meshRenderers[i];
+                r.GetPropertyBlock(_propBlock);
+                _propBlock.SetFloat(ProximityGlowId, value);
+                r.SetPropertyBlock(_propBlock);
             }
         }
 
@@ -109,6 +155,7 @@ namespace PatronesAplicados
 
             return ItemTier.Raro;
         }
+
         private DebuffData PickDebuffForPlayer()
         {
             if (possibleDebuffs == null || possibleDebuffs.Count == 0) return null;

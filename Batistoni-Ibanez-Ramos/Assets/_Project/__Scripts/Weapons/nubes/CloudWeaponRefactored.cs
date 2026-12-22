@@ -26,6 +26,10 @@ namespace PatronesAplicados.RealImplementation
         [Header("Ajustes de la Nube")]
         public float baseCloudRadius = 4f;
 
+        [Header("Tormenta Eléctrica (Rayos)")]
+        [Tooltip("Probabilidad base (0-100%) de disparar un rayo en cada chequeo, incluso antes de tomar la mejora. Se suma a ElectricStorm. Ponlo en 100 para probar.")]
+        [Range(0f, 100f)] public float baseLightningChance = 40f;
+
         private static readonly Collider[] EnemySearchBuffer = new Collider[64];
         private static readonly Transform[] ValidTargetsBuffer = new Transform[64];
         private static readonly HashSet<Transform> UniqueTargetsSet = new HashSet<Transform>();
@@ -40,6 +44,7 @@ namespace PatronesAplicados.RealImplementation
             float finalMaxDistance = Mathf.Max(minSpawnDistance + 2f, maxSpawnDistance + bonusRange);
             float finalCloudRadius = baseCloudRadius + CurrentExplosiveRadius;
             float finalDamage = GetFinalDamage();
+            float finalLightningChance = Mathf.Clamp(baseLightningChance + CurrentElectricStormChance, 0f, 100f);
 
             float searchRadius = Mathf.Max(enemySearchRadius, finalMaxDistance);
             int enemyCount = prioritizeEnemies ? CollectEnemiesInRange(searchRadius) : 0;
@@ -63,18 +68,13 @@ namespace PatronesAplicados.RealImplementation
 
                 CloudEntityRefactored cloud = ProjectilePoolManager.Instance.GetProjectile<CloudEntityRefactored>(data.projectilePrefab, spawnPos, Quaternion.identity);
 
-                cloud.Setup(finalDamage, finalCloudRadius, CurrentDuration, CurrentEffects, CurrentElectricStormChance, WeaponID, CurrentDamageType, enemyLayer);
+                cloud.Setup(finalDamage, finalCloudRadius, CurrentDuration, CurrentEffects, finalLightningChance, WeaponID, CurrentDamageType, enemyLayer);
             }
         }
 
         private int CollectEnemiesInRange(float searchRadius)
         {
-            int hitCount = Physics.OverlapSphereNonAlloc(
-                transform.position,
-                searchRadius,
-                EnemySearchBuffer,
-                enemyLayer,
-                QueryTriggerInteraction.Collide);
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, searchRadius, EnemySearchBuffer, enemyLayer, QueryTriggerInteraction.Collide);
 
             UniqueTargetsSet.Clear();
             int validCount = 0;

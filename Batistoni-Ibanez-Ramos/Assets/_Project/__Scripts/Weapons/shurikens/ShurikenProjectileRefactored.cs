@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PatronesAplicados.RealImplementation
@@ -10,6 +11,10 @@ namespace PatronesAplicados.RealImplementation
         [Header("Visuales")]
         public Transform visualTransform;
         public Vector3 rotationSpeed = new Vector3(0f, 1000f, 0f);
+        [Tooltip("Velocidad con la que el shader SG_ShurikenArcane pasa de acero normal a energía arcana.")]
+        [SerializeField] private float magicBlendSpeed = 4f;
+
+        private static readonly int MagicModeId = Shader.PropertyToID("_MagicMode");
 
         private Vector3 _targetOrbitPos;
         private Transform _targetEnemy;
@@ -22,12 +27,32 @@ namespace PatronesAplicados.RealImplementation
         private float _speed = 20f;
         private bool _isPaused;
 
+        private readonly List<Renderer> _meshRenderers = new List<Renderer>(2);
+        private MaterialPropertyBlock _propBlock;
+        private float _targetMagicBlend;
+        private float _currentMagicBlend;
+
         public bool IsIdle => currentState == State.Orbiting;
+
+        private void Awake()
+        {
+            _propBlock = new MaterialPropertyBlock();
+
+            Renderer[] allRenderers = GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < allRenderers.Length; i++)
+            {
+                if (allRenderers[i] is MeshRenderer || allRenderers[i] is SkinnedMeshRenderer)
+                {
+                    _meshRenderers.Add(allRenderers[i]);
+                }
+            }
+        }
 
         private void OnEnable()
         {
             _isPaused = PauseManager.IsPaused;
             PauseManager.Register(this);
+            ApplyMagicShaderValue(_currentMagicBlend);
         }
 
         private void OnDisable()
@@ -42,19 +67,23 @@ namespace PatronesAplicados.RealImplementation
             _targetDamageable = null;
         }
 
+        public void SetMagicMode(bool active, bool instant = false)
+        {
+            _targetMagicBlend = active ? 1f : 0f;
+
+            if (instant)
+            {
+                _currentMagicBlend = _targetMagicBlend;
+                ApplyMagicShaderValue(_currentMagicBlend);
+            }
+        }
+
         public void UpdateOrbitPosition(Vector3 pos)
         {
             _targetOrbitPos = pos;
         }
 
-        public void Fire(
-            Transform enemy,
-            IDamageable targetDamageable,
-            float dmg,
-            WeaponData.ImpactEffects fx,
-            int wID,
-            DamageType dType,
-            float flightSpeed)
+        public void Fire(Transform enemy, IDamageable targetDamageable, float dmg, WeaponData.ImpactEffects fx, int wID, DamageType dType, float flightSpeed)
         {
             _targetEnemy = enemy;
             _targetDamageable = targetDamageable;
@@ -73,6 +102,12 @@ namespace PatronesAplicados.RealImplementation
             if (_isPaused) return;
 
             float dt = Time.deltaTime;
+
+            if (!Mathf.Approximately(_currentMagicBlend, _targetMagicBlend))
+            {
+                _currentMagicBlend = Mathf.MoveTowards(_currentMagicBlend, _targetMagicBlend, magicBlendSpeed * dt);
+                ApplyMagicShaderValue(_currentMagicBlend);
+            }
 
             visualTransform.Rotate(rotationSpeed * dt);
 
@@ -115,6 +150,19 @@ namespace PatronesAplicados.RealImplementation
                         transform.position += toOrbit.normalized * returnDist;
                     }
                     break;
+            }
+        }
+
+        private void ApplyMagicShaderValue(float value)
+        {
+            if (_propBlock == null || _meshRenderers.Count == 0) return;
+
+            for (int i = 0; i < _meshRenderers.Count; i++)
+            {
+                Renderer r = _meshRenderers[i];
+                r.GetPropertyBlock(_propBlock);
+                _propBlock.SetFloat(MagicModeId, value);
+                r.SetPropertyBlock(_propBlock);
             }
         }
 

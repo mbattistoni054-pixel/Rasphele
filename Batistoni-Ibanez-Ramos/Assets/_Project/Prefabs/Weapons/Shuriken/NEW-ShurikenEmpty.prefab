@@ -48,6 +48,7 @@ MonoBehaviour:
   currentState: 0
   visualTransform: {fileID: 6487860440387537516}
   rotationSpeed: {x: 0, y: 0, z: 100}
+  magicBlendSpeed: 4
 --- !u!1001 &5596794565593264273
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -96,6 +97,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2046672901215546554, guid: 4f0340ce00237964b9130a5af8d5382f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d8cf97d65800ece4c91b93a733cf78db, type: 2}
     - target: {fileID: 7067356796203845843, guid: 4f0340ce00237964b9130a5af8d5382f, type: 3}
       propertyPath: m_Name
       value: shuriken

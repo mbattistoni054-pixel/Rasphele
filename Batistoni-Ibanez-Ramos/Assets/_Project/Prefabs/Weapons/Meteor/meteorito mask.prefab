@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4333324720810917570}
   - component: {fileID: 3984100944369441935}
   - component: {fileID: 7388716944068583572}
+  - component: {fileID: -1000040462484599845}
   m_Layer: 0
   m_Name: meteorito mask
   m_TagString: Untagged
@@ -86,3 +87,15 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &-1000040462484599845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 169925712043817886}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: afef5b0ae3896b043b3ccd57e221f201, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
