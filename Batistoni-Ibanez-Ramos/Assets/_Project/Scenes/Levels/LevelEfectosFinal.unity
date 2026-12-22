@@ -364988,7 +364988,7 @@ PrefabInstance:
       objectReference: {fileID: 1102674313}
     - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
       propertyPath: allWeaponPrefabs.Array.size
-      value: 6
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
       propertyPath: 'newWeaponLevels.Array.data[0]'
@@ -364999,25 +364999,29 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
-      propertyPath: 'allWeaponPrefabs.Array.data[1]'
-      value: 
-      objectReference: {fileID: 8716820970508426758, guid: 20e4e9e769afa864cbe88a0cba78f762, type: 3}
-    - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
-      propertyPath: 'allWeaponPrefabs.Array.data[2]'
+      propertyPath: 'allWeaponPrefabs.Array.data[0]'
       value: 
       objectReference: {fileID: 7525279561092039324, guid: e448ead15194a34409eabcfb60958160, type: 3}
     - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
-      propertyPath: 'allWeaponPrefabs.Array.data[3]'
+      propertyPath: 'allWeaponPrefabs.Array.data[1]'
       value: 
       objectReference: {fileID: 4342876092254004700, guid: 8194b089f5dc8fa4d875a07f2fca03e8, type: 3}
     - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
+      propertyPath: 'allWeaponPrefabs.Array.data[2]'
+      value: 
+      objectReference: {fileID: 5442714884162960214, guid: 52603add165f8d34ebf9c4bafa559ddc, type: 3}
+    - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
+      propertyPath: 'allWeaponPrefabs.Array.data[3]'
+      value: 
+      objectReference: {fileID: 8716820970508426758, guid: 20e4e9e769afa864cbe88a0cba78f762, type: 3}
+    - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
       propertyPath: 'allWeaponPrefabs.Array.data[4]'
       value: 
-      objectReference: {fileID: 2754319424996408371, guid: 9d5b146faabbb284b94b11a8f188d7e3, type: 3}
+      objectReference: {fileID: 8716820970508426758, guid: 20e4e9e769afa864cbe88a0cba78f762, type: 3}
     - target: {fileID: 5310091704447778551, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
       propertyPath: 'allWeaponPrefabs.Array.data[5]'
       value: 
-      objectReference: {fileID: 5442714884162960214, guid: 52603add165f8d34ebf9c4bafa559ddc, type: 3}
+      objectReference: {fileID: 2754319424996408371, guid: 9d5b146faabbb284b94b11a8f188d7e3, type: 3}
     - target: {fileID: 5537603357632133350, guid: 0705a05c14e607648bb8dea650ff93d8, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
